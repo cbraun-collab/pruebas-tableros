@@ -204,11 +204,12 @@ const SECCIONES = [
   ['INSPECCIONES GENERALES Y DE APRIETE', ['Identificación Bornes y Cables', 'Barra de Neutro', 'Barra de Tierra Protección y Computación', 'Protección de Barras', 'Cables Interruptores Secundarios', 'Cables de Bornes', 'Cables de Pilotos y Botoneras', 'Cables de Control en general', 'Cables de Barras Auxiliares']],
   ['EFICACIA POTENCIA', ['Test de dispositivos diferenciales']]
 ];
+// Aislación (Carlos, 24-12-2026): mínimo 1 MΩ, aviso bajo 100 MΩ, igual que el límite L16 de Mantenimiento. El RIC N°19, tabla 19.1, pide 0,5 MΩ hasta 500 V.
 const VALORES = {
   'Torque de Pernos 12 mm ≥ 60 Nm': { nombre: 'Torque aplicado, pernos 12 mm', unidad: 'Nm', min: 60, mant: 'A74' },
   'Torque de Pernos 10 mm ≥ 40 Nm': { nombre: 'Torque aplicado, pernos 10 mm', unidad: 'Nm', min: 40, mant: 'A74' },
   'Torque de Pernos 8 mm ≥ 20 Nm': { nombre: 'Torque aplicado, pernos 8 mm', unidad: 'Nm', min: 20, mant: 'A74' },
-  'Resistencia de aislación para 500V': { nombre: 'Resistencia de aislación a 500 V (menor valor)', unidad: 'MΩ', mant: 'N3' },
+  'Resistencia de aislación para 500V': { nombre: 'Resistencia de aislación a 500 V (menor valor)', unidad: 'MΩ', min: 1, aviso: 100, mant: 'N3' },
   'Verificación conservación grado protección IP': { nombre: 'Grado de protección', unidad: 'IP', mant: 'A40' },
   'Test de dispositivos diferenciales': { dif: true }
 };
@@ -270,7 +271,7 @@ function faltantesProtocolo(d) {
       mide = true;
       const v = aNumero(r.v);
       if (!(v > 0)) f.push('Punto ' + q + ': anota el valor medido en ' + x.valor.unidad + '.');
-      else if (x.valor.min && v < x.valor.min) f.push('Punto ' + q + ': ' + r.v + ' ' + x.valor.unidad + ' está bajo el mínimo de ' + x.valor.min + '.');
+      else if (x.valor.min && v < x.valor.min) f.push('Punto ' + q + ': ' + r.v + ' ' + x.valor.unidad + ' está bajo el mínimo de ' + x.valor.min + ' ' + x.valor.unidad + '.');
     }
   });
   if (mide && !(d.equipos || []).length) f.push('Falta el equipo de medición usado.');
@@ -287,6 +288,15 @@ function faltantesProtocolo(d) {
     else if (s.h !== huellaFirma(d, x[0])) f.push('El protocolo cambió después de la firma ' + x[1] + ': debe firmar de nuevo.');
   });
   return f;
+}
+// Valores que cumplen, pero que quien revisa debe mirar. No impiden emitir.
+function avisosProtocolo(d) {
+  const p = d.puntos || {}, a = [];
+  PUNTOS.forEach(function (x) {
+    const r = p[x.id] || {}, v = aNumero(r.v);
+    if (r.r === 'SI' && x.valor && x.valor.aviso && v >= x.valor.min && v < x.valor.aviso) a.push('Punto ' + x.n + ' «' + x.texto + '»: ' + r.v + ' ' + x.valor.unidad + ' cumple, pero es menor que ' + x.valor.aviso + ' ' + x.valor.unidad + '. Revisa la causa antes de firmar.');
+  });
+  return a;
 }
 // COMUN>>>
 
@@ -612,8 +622,8 @@ function puntoHtml(d, x) {
   if (r.r === 'SI' && x.valor) {
     if (x.valor.dif) h += tablaDif(d);
     else {
-      const v = aNumero(r.v), bajo = x.valor.min && v < x.valor.min;
-      h += '<div class="num" style="margin-top:8px"><input ' + (x.valor.unidad === 'IP' ? 'placeholder="IP54"' : 'inputmode="decimal" placeholder="Medido"') + ' value="' + esc(r.v || '') + '" oninput="dato(\'' + x.id + '\',\'v\',this.value)" onchange="pintarPunto(\'' + x.id + '\')"><span class="nota">' + (x.valor.unidad === 'IP' ? '' : x.valor.unidad) + '</span>' + (bajo ? '<span class="sem R">Bajo el mínimo</span>' : '') + '</div>';
+      const v = aNumero(r.v), bajo = x.valor.min && v < x.valor.min, medio = !bajo && x.valor.aviso && v < x.valor.aviso;
+      h += '<div class="num" style="margin-top:8px"><input ' + (x.valor.unidad === 'IP' ? 'placeholder="IP54"' : 'inputmode="decimal" placeholder="Medido"') + ' value="' + esc(r.v || '') + '" oninput="dato(\'' + x.id + '\',\'v\',this.value)" onchange="pintarPunto(\'' + x.id + '\')"><span class="nota">' + (x.valor.unidad === 'IP' ? '' : x.valor.unidad) + '</span>' + (bajo ? '<span class="sem R">Bajo el mínimo</span>' : medio ? '<span class="sem A">Cumple: revisar</span>' : '') + '</div>';
     }
   }
   return h + (r.o || r.verO ? '<div class="obs"><input placeholder="Observación" value="' + esc(r.o || '') + '" oninput="dato(\'' + x.id + '\',\'o\',this.value)"></div>' : '<button class="lnk" onclick="dato(\'' + x.id + '\',\'verO\',1);pintarPunto(\'' + x.id + '\')">＋ Observación</button>') + '</div>';
@@ -643,12 +653,12 @@ function pCierre(d) {
     return '<div class="firma" style="margin-bottom:14px"><label class="f">' + l + ': <b>' + esc(n || 'falta el nombre') + '</b></label>' + (s ? miniatura(s.arch) + (mal ? '<div class="aviso amb">El protocolo cambió después de esta firma: debe firmar de nuevo.</div>' : '') + '<div><button class="lnk" onclick="borrarFirma(\'' + k + '\')">Volver a firmar</button></div>'
       : '<canvas data-firma="' + k + '"></canvas><div class="fila" style="margin-top:6px"><button class="btn chico" onclick="guardarFirma(\'' + k + '\')">Guardar firma</button><button class="btn sec chico" onclick="render()">Limpiar</button></div>') + '</div>';
   };
-  const f = faltantesProtocolo(d);
+  const f = faltantesProtocolo(d), av = avisosProtocolo(d);
   return '<datalist class="l-personal" id="l-pers2"></datalist><div class="card"><h3>Notas y revisión</h3><label class="f">Notas</label><textarea maxlength="2000" oninput="poner(\'notas\',this.value)">' + esc(d.notas) + '</textarea><div class="grid2">' +
     '<div><label class="f">Revisado por * (distinto de quien armó)</label><input list="l-pers2" value="' + esc(d.revisor) + '" onchange="poner(\'revisor\',this.value,true)"></div><div><label class="f">Ubicación *</label><input value="' + esc(d.lugarRev) + '" onchange="poner(\'lugarRev\',this.value,true)"></div>' +
     '<div><label class="f">Fecha *</label><input type="date" value="' + esc(d.fechaRev) + '" onchange="poner(\'fechaRev\',this.value,true)"></div><div><label class="f">Hora *</label><input type="time" value="' + esc(d.horaRev) + '" onchange="poner(\'horaRev\',this.value,true)"></div></div>' +
     '<button class="lnk" onclick="revisarAhora()">Usar la fecha y hora de ahora</button></div>' +
-    '<div class="card"><h3>Firmas</h3>' + firma('ARMADOR', 'Responsable armado', d.armador) + firma('REVISOR', 'Quien revisa', d.revisor) + '</div>' +
+    '<div class="card"><h3>Firmas</h3>' + (av.length ? '<div class="aviso amb"><b>Para quien revisa:</b><br>' + av.map(esc).join('<br>') + '</div>' : '') + firma('ARMADOR', 'Responsable armado', d.armador) + firma('REVISOR', 'Quien revisa', d.revisor) + '</div>' +
     '<div class="card"><h3>Emisión</h3>' + (f.length ? '<div class="aviso amb"><b>Para emitir falta (' + f.length + '):</b><br>' + f.slice(0, 12).map(esc).join('<br>') + (f.length > 12 ? '<br>… y ' + (f.length - 12) + ' más' : '') + '</div>' : '<div class="aviso ok">Todo completo. Al emitir recibe su folio y ya no se puede editar.</div>') + '<button class="btn" id="btn-emitir" onclick="emitir(this)"' + (f.length ? ' disabled' : '') + '>Emitir protocolo</button></div>';
 }
 function revisarAhora() { const n = new Date(), d = actual().d; d.fechaRev = hoyYmd(); d.horaRev = dos(n.getHours()) + ':' + dos(n.getMinutes()); guardar(); render(); }
