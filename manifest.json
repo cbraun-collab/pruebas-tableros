@@ -1,0 +1,17 @@
+{
+  "name": "Pruebas de tableros – SENERCOM",
+  "short_name": "Tableros",
+  "description": "Protocolo de pruebas de tablero con folio e historial (PWA-TEC-002)",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3F4F6",
+  "theme_color": "#FFFFFF",
+  "orientation": "any",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "categories": ["productivity", "utilities"],
+  "lang": "es-CL"
+}

@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>Pruebas de tableros · SENERCOM (PWA-TEC-002)</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+/* ===== Estilo tipo Defontana (única línea de diseño de SENERCOM; en celular y PC) ===== */
+:root{--teal:#003B49;--nar:#CF4520;--nar2:#B23A1A;--dur:#FBC3AE;--dur2:#FDE3D8;--gf:#F3F4F6;--gb:#E5E7EB;--gt:#6B7280;--txt:#1F2937;
+  --verde:#2e7d32;--verdeb:#e6f4e7;--amb:#a86b00;--ambb:#fff4dc;--rojo:#c62828;--rojob:#fdeaea}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--gf);color:var(--txt);font-family:'Space Grotesk',system-ui,sans-serif;font-size:15px}
+.mono{font-family:'JetBrains Mono',monospace}
+a{color:var(--teal)}
+header.app{background:#fff;border-bottom:1px solid var(--gb);display:flex;align-items:center;gap:10px;padding:8px 14px;position:sticky;top:0;z-index:30;min-height:58px}
+header.app img{height:38px;width:auto;flex-shrink:0}
+.h-tit{font-weight:700;color:var(--teal);font-size:16px;line-height:1.15}
+.h-sub{color:var(--gt);font-size:12px;line-height:1.2}
+.h-der{margin-left:auto;flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.h-iso{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--teal);white-space:nowrap}
+.pill{border:0;border-radius:14px;padding:3px 10px;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.pill.ok{background:var(--verdeb);color:var(--verde)}.pill.pend{background:var(--ambb);color:var(--amb)}.pill.err{background:var(--rojob);color:var(--rojo)}
+.layout{display:flex;flex-direction:column}
+nav.menu{background:#fff;border-bottom:1px solid var(--gb);display:flex;overflow-x:auto;position:sticky;top:58px;z-index:20}
+nav.menu button{flex:1;border:0;background:none;padding:10px 12px;color:var(--gt);font:inherit;font-size:13px;border-bottom:3px solid transparent;white-space:nowrap;cursor:pointer}
+nav.menu button.on{background:var(--dur2);color:var(--nar);border-bottom-color:var(--nar);font-weight:600}
+main{flex:1;padding:12px;width:100%;max-width:1000px;margin:0 auto}
+@media(min-width:900px){
+  .layout{flex-direction:row;align-items:flex-start}
+  nav.menu{flex-direction:column;width:230px;flex-shrink:0;border-bottom:0;border-right:1px solid var(--gb);top:58px;height:calc(100vh - 58px);overflow:auto;padding-top:8px}
+  nav.menu button{flex:0 0 auto;text-align:left;border-bottom:0;border-left:3px solid transparent;padding:12px 18px;font-size:14px}
+  nav.menu button.on{border-left-color:var(--nar)}
+  main{padding:20px 28px}
+}
+.card{background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--teal);border-bottom:1px solid var(--gb);padding-bottom:8px;display:flex;align-items:center;gap:8px}
+.card h3 .der{margin-left:auto;font-size:12px;color:var(--gt);font-weight:500}
+.btn{background:var(--nar);color:#fff;border:0;border-radius:22px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn:active{background:var(--nar2)}
+.btn:disabled{background:var(--gb);color:#9CA3AF;cursor:not-allowed}
+.btn.sec{background:#fff;color:var(--nar);border:1px solid var(--nar)}
+.btn.sec:disabled{color:#9CA3AF;border-color:var(--gb)}
+.btn.chico{padding:6px 12px;font-size:13px}
+.btn.ancho{width:100%}
+.fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media(max-width:520px){.grid2{grid-template-columns:1fr}}
+label.f{display:block;font-size:12px;color:var(--gt);margin:10px 0 4px;font-weight:500}
+input,select,textarea{width:100%;padding:10px;border:1px solid #D1D5DB;border-radius:8px;font:inherit;font-size:15px;background:#fff;color:var(--txt)}
+input:focus,select:focus,textarea:focus{border-color:var(--nar);box-shadow:0 0 0 2px var(--dur2);outline:none}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--nar);flex-shrink:0}
+textarea{min-height:60px;resize:vertical}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--dur);color:var(--teal);text-align:left;padding:6px;font-weight:600}
+td{border-bottom:1px solid var(--gb);padding:5px 6px;vertical-align:top}
+td input,td select{padding:6px;font-size:13px;min-width:60px}
+.tabla-scroll{overflow-x:auto}
+.nota{font-size:12.5px;color:var(--gt);line-height:1.45}
+.aviso{border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.45;margin:8px 0}
+.aviso.info{background:var(--dur2);color:var(--teal)}.aviso.ok{background:var(--verdeb);color:var(--verde)}
+.aviso.amb{background:var(--ambb);color:var(--amb)}.aviso.err{background:var(--rojob);color:var(--rojo)}
+.chip{display:inline-block;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:600;background:var(--gf);color:var(--gt);white-space:nowrap}
+.chip.A,.chip.R{background:var(--rojob);color:var(--rojo)}.chip.M,.chip.am{background:var(--ambb);color:var(--amb)}.chip.B,.chip.V{background:var(--verdeb);color:var(--verde)}
+.chip.teal{background:var(--teal);color:#fff}
+.proc{display:flex;align-items:center;gap:10px;background:var(--dur2);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px}
+.proc b{color:var(--teal)}
+.proc a{color:var(--nar);font-weight:600;text-decoration:none;white-space:nowrap}
+.apoyo{font-size:12px;color:var(--gt);margin-top:3px}.apoyo a{color:var(--teal);font-weight:500}
+.lista-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--gb);cursor:pointer}
+.lista-item:last-child{border-bottom:0}
+.lista-item .t{font-weight:600;color:var(--teal)}.lista-item .s{font-size:12px;color:var(--gt)}
+.lista-item .d{margin-left:auto;text-align:right}
+.pasos{display:flex;background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);overflow-x:auto;margin-bottom:12px}
+.pasos button{flex:1;border:0;background:none;padding:10px 8px;font:inherit;font-size:13px;color:var(--gt);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.pasos button.on{background:var(--dur2);color:var(--nar);border-bottom-color:var(--nar);font-weight:600}
+.pasos button.listo{color:var(--teal)}
+.pasos button:disabled{opacity:.45;cursor:not-allowed}
+.item{padding:10px 0;border-bottom:1px solid var(--gb)}
+.item:last-child{border-bottom:0}
+.item .q{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.35}
+.item .cod{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gt);min-width:38px;padding-top:2px}
+.item .ctrl{margin:8px 0 0 46px}
+@media(max-width:520px){.item .ctrl{margin-left:0}}
+.sna{display:flex;gap:6px}
+.sna button{flex:1;max-width:90px;border:1px solid #D1D5DB;background:#fff;border-radius:18px;padding:8px 0;font:inherit;font-weight:600;font-size:13px;color:var(--gt);cursor:pointer}
+.sna button.on-SI{background:var(--verde);border-color:var(--verde);color:#fff}
+.sna button.on-NO{background:var(--rojo);border-color:var(--rojo);color:#fff}
+.sna button.on-NA{background:var(--gt);border-color:var(--gt);color:#fff}
+.num{display:flex;gap:8px;align-items:center}.num input{max-width:150px}
+.sem{font-size:12px;font-weight:600;border-radius:10px;padding:3px 9px}
+.sem.V{background:var(--verdeb);color:var(--verde)}.sem.A{background:var(--ambb);color:var(--amb)}.sem.R{background:var(--rojob);color:var(--rojo)}
+.ant{font-size:11.5px;color:var(--gt);margin-top:4px}
+.hall{background:var(--rojob);border-left:3px solid var(--rojo);border-radius:6px;padding:8px 10px;margin-top:8px;font-size:12.5px;line-height:1.45}
+.hall .rec{color:var(--txt);margin-top:3px}
+.obs{margin-top:6px}.obs input{font-size:13px;padding:7px}
+.lnk{background:none;border:0;color:var(--nar);font:inherit;font-size:12px;cursor:pointer;padding:4px 0;font-weight:600}
+.foto-slot{display:flex;align-items:center;gap:10px;padding:8px 0}
+.foto-slot img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--gb)}
+.foto-slot .vacio{width:64px;height:64px;border-radius:8px;border:2px dashed #D1D5DB;display:flex;align-items:center;justify-content:center;color:#9CA3AF;font-size:22px}
+.firma canvas{width:100%;height:170px;border:1px dashed #9CA3AF;border-radius:8px;background:#fff;touch-action:none;display:block}
+.firma img{max-width:100%;height:110px;object-fit:contain;border:1px solid var(--gb);border-radius:8px;background:#fff}
+.vacio-grande{text-align:center;color:var(--gt);padding:24px 10px}
+.prog{height:6px;background:var(--gb);border-radius:4px;overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--nar)}
+.sec-tit{display:flex;align-items:center;gap:8px;cursor:pointer}
+#gate{position:fixed;inset:0;background:var(--gf);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
+.gate-card{background:#fff;border-top:4px solid var(--nar);border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:24px;max-width:420px;width:100%;text-align:center}
+.gate-card img{height:64px}
+.gate-card h2{color:var(--teal);font-size:19px;margin:12px 0 4px}
+.cargando{position:fixed;inset:0;background:rgba(255,255,255,.6);z-index:150;display:none;align-items:center;justify-content:center}
+.cargando div{background:#fff;border-radius:10px;padding:16px 22px;box-shadow:0 2px 10px rgba(0,0,0,.12);color:var(--teal);font-weight:600}
+.pie-lpdp{background:#fff;color:#6B7280;border-top:1px solid #E5E7EB;font-size:10.5px;text-align:center;padding:10px 16px 14px;line-height:1.5}
+#lpdp-banner{display:none;position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.5);align-items:flex-end;justify-content:center}
+#lpdp-banner .lpdp-caja{background:#fff;width:100%;max-width:620px;border-radius:16px 16px 0 0;padding:20px 20px 26px;max-height:85vh;overflow-y:auto}
+#lpdp-banner h3{margin:0 0 12px;font-size:15px;color:#003B49}
+#lpdp-banner p{font-size:12.5px;color:#1F2937;line-height:1.6;margin:0 0 12px}
+#lpdp-banner label{display:flex;align-items:flex-start;gap:10px;cursor:pointer;background:#FDE3D8;border-radius:10px;padding:12px;margin-bottom:14px;font-size:13px;font-weight:600;color:#003B49}
+.cinta{background:var(--ambb);color:var(--amb);text-align:center;font-size:12.5px;font-weight:600;padding:5px 10px}
+@media(max-width:600px){
+  header.app{gap:8px;padding:6px 10px}
+  header.app img{height:32px}
+  .h-tit{font-size:14.5px;white-space:nowrap}
+  .h-sub{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .h-iso{font-size:8.5px;white-space:normal;text-align:right;max-width:105px;line-height:1.25}
+  nav.menu{position:static}
+  nav.menu button{padding:9px 8px;font-size:12.5px}
+  .pasos button{font-size:12px;padding:9px 6px}
+  .card{padding:12px}
+}
+</style>
+</head>
+<body>
+<header class="app">
+  <img src="logo-senercom.png" alt="SENERCOM">
+  <div style="min-width:0;flex:1"><div class="h-tit">Pruebas de tableros</div><div class="h-sub" id="h-sub">SENERCOM Ltda.</div></div>
+  <div class="h-der"><div class="h-iso" id="h-iso"></div><button class="pill ok" id="pill" onclick="sincronizar(true)">●</button></div>
+</header>
+<div id="cinta" class="cinta" style="display:none">MODO PRUEBAS · los protocolos no tienen validez y se borran</div>
+<div class="layout">
+  <nav class="menu" id="menu">
+    <button data-v="inicio" onclick="ir('inicio')">🏠 En curso</button>
+    <button onclick="nuevo()">＋ Nuevo</button>
+    <button data-v="buscar" onclick="ir('buscar');buscar()">🔎 Emitidos e historial</button>
+    <button onclick="window.open('manual.html','_blank','noopener')">📘 Manual</button>
+  </nav>
+  <main id="main"></main>
+</div>
+<div class="pie-lpdp">Datos tratados conforme a la Ley N° 19.628, modificada por la Ley N° 21.719 · DOC-SGC-016 · contacto@senercom.cl</div>
+
+<div id="gate"><div class="gate-card">
+  <img src="logo-senercom.png" alt="SENERCOM">
+  <h2>Pruebas de tableros</h2>
+  <div class="nota" style="margin-bottom:16px">Protocolo de pruebas de tablero, con folio e historial. Solo cuentas @senercom.cl.</div>
+  <div id="gate-msg"></div>
+  <button class="btn ancho" id="btn-login" onclick="iniciarSesion()">Iniciar sesión con Google</button>
+  <button class="btn sec ancho" id="btn-offline" style="margin-top:10px;display:none" onclick="entrar()">Trabajar sin conexión</button>
+  <div style="margin-top:12px"><a href="manual.html" target="_blank" rel="noopener">📘 Manual de operación</a></div>
+</div></div>
+<div class="cargando" id="cargando"><div id="cargando-txt">Cargando…</div></div>
+<input type="file" id="inp-foto" accept="image/*" capture="environment" style="display:none" onchange="fotoElegida(this)">
+<input type="file" id="inp-img" accept="image/jpeg,image/png" style="display:none" onchange="fotoElegida(this)">
+
+<div id="lpdp-banner" role="dialog" aria-modal="true" aria-labelledby="lpdp-titulo"><div class="lpdp-caja">
+  <h3 id="lpdp-titulo">🔒 Protección de datos personales</h3>
+  <p>Senercom Ltda. trata los datos que se ingresan en esta aplicación (cliente y RUT, nombres y firmas de quienes arman y revisan los tableros, y fotos de los equipos) solo para registrar las pruebas, emitir el protocolo y seguir la historia de cada tablero. Se guardan en Google Drive de la empresa con acceso restringido y no se comparten con terceros ajenos a esa finalidad, salvo obligación legal. Las fotos no deben mostrar personas identificables.</p>
+  <p>Puede ejercer sus derechos de acceso, rectificación, supresión, oposición, portabilidad y bloqueo escribiendo a <strong>contacto@senercom.cl</strong>. El tratamiento se rige por la Ley N° 19.628, modificada por la Ley N° 21.719, y por la política DOC-SGC-016 de Senercom.</p>
+  <label><input type="checkbox" onchange="$('lpdp-btn').disabled=!this.checked"> Entiendo y acepto el tratamiento de los datos conforme a lo informado</label>
+  <button class="btn ancho" id="lpdp-btn" type="button" disabled onclick="aceptarLpdp()">Continuar</button>
+</div></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  PWA-TEC-002 · Pruebas de tableros SENERCOM · Protocolo FOR-TEC-040
+//  Backend: gas-pruebas-tableros (Apps Script, cuenta personal).
+//  Trabaja sin conexión: todo queda en IndexedDB y se sube por pasos. El servidor reconoce cada ID: reenviar no duplica.
+// ═══════════════════════════════════════════════════════════════
+const CODIGO_APP = 'PWA-TEC-002', REV_APP = '0 · BORRADOR';
+const LOCAL = ['localhost', '127.0.0.1'].indexOf(location.hostname) >= 0; // servidor de pruebas local: gas-pruebas-tableros/local
+const BACKEND_URL = LOCAL ? '/exec' : 'https://script.google.com/macros/s/AKfycbyNPvJr_aJpdjSXIcEkeIXJ2cszCRcBOYicwUH43bK2kbuW5xIpmidwQPdIYAxh2Ol_ew/exec';
+const GOOGLE_CLIENT_ID = '72369192874-rgv4vqjl243p39fv0dntkl5a4m13s8k6.apps.googleusercontent.com';
+const URL_FICHA = 'https://cbraun-collab.github.io/mantenimiento-tecnico/?t='; // el mismo QR de Mantenimiento Técnico
+const LPDP_KEY = 'senercom_pt_lpdp_v1';
+
+// <<<COMUN  (este bloque es idéntico en index.html y en Código.js; la prueba local lo compara)
+const TIPOS_TABLERO = ['GENERAL', 'DISTRIBUCION', 'ALUMBRADO', 'FUERZA', 'CONTROL', 'CONDENSADORES', 'AUXILIAR', 'TRANSFERENCIA'];
+// Textos del PRO-TEC-032 REV 0. valor: dato medido que se agrega en FOR-TEC-040 (Carlos, 24-12-2026).
+const SECCIONES = [
+  ['REQUISITOS GENERALES', ['Según planos', 'Verificación de equipos', 'Conformidad de equipos especificados', 'Bornes y/o barras de llegada-salida', 'Presencia Placa SEC', 'Presencia Plano unilineal del tablero', 'Presencia PortaPlanos', 'Código colores SEC']],
+  ['DOCUMENTACIÓN', ['Esquema eléctrico y control', 'Certificado de Garantía y Calidad', 'Certificado Fabricante de Envolvente']],
+  ['PRUEBAS DE FUNCIONAMIENTO', ['Funcionamiento eléctrico (potencia)', 'Funcionamiento eléctrico (comando)', 'Verificación aparatos de medida', 'Luces Pilotos', 'Interruptores (acción manual)', 'Relés Auxiliares y Temporizadores', 'Botoneras / Selectores de Control', 'Contactores', 'Fusibles de Control', 'Amperímetros / Voltímetros', 'Selectores de Función', 'Control Factor de Potencia']],
+  ['TERMINACIONES', ['Pintura del Tablero', 'Cuadratura de puertas-calados', 'Cierre de Chapas', 'Perforaciones Zócalo']],
+  ['REQUISITOS PARA CONTROLAR CALENTAMIENTO', ['Verificación Torques de Apriete', 'Torque de Pernos 12 mm ≥ 60 Nm', 'Torque de Pernos 10 mm ≥ 40 Nm', 'Torque de Pernos 8 mm ≥ 20 Nm', 'Verificación calibre del cableado según diseño', 'Sistema de ventilación según especificaciones', 'Verificación de Juegos de Barra']],
+  ['PRUEBAS DIELÉCTRICAS', ['Test dieléctrico de tensión (fábrica)', 'Verificación de distancias dieléctricas']],
+  ['VERIFICACIÓN DE AISLAMIENTO', ['Verificación de la conexión efectiva de masas', 'Verificación con tester de continuidad', 'Resistencia de aislación para 500V']],
+  ['DESEMPEÑO MECÁNICO', ['Verificación conservación grado protección IP', 'Verificación funcionamiento mecánico']],
+  ['INSPECCIONES GENERALES Y DE APRIETE', ['Identificación Bornes y Cables', 'Barra de Neutro', 'Barra de Tierra Protección y Computación', 'Protección de Barras', 'Cables Interruptores Secundarios', 'Cables de Bornes', 'Cables de Pilotos y Botoneras', 'Cables de Control en general', 'Cables de Barras Auxiliares']],
+  ['EFICACIA POTENCIA', ['Test de dispositivos diferenciales']]
+];
+const VALORES = {
+  'Torque de Pernos 12 mm ≥ 60 Nm': { nombre: 'Torque aplicado, pernos 12 mm', unidad: 'Nm', min: 60, mant: 'A74' },
+  'Torque de Pernos 10 mm ≥ 40 Nm': { nombre: 'Torque aplicado, pernos 10 mm', unidad: 'Nm', min: 40, mant: 'A74' },
+  'Torque de Pernos 8 mm ≥ 20 Nm': { nombre: 'Torque aplicado, pernos 8 mm', unidad: 'Nm', min: 20, mant: 'A74' },
+  'Resistencia de aislación para 500V': { nombre: 'Resistencia de aislación a 500 V (menor valor)', unidad: 'MΩ', mant: 'N3' },
+  'Verificación conservación grado protección IP': { nombre: 'Grado de protección', unidad: 'IP', mant: 'A40' },
+  'Test de dispositivos diferenciales': { dif: true }
+};
+const PUNTOS = [];
+SECCIONES.forEach(function (s) { s[1].forEach(function (t) { const n = PUNTOS.length + 1; PUNTOS.push({ n: n, id: 'P' + (n < 10 ? '0' : '') + n, seccion: s[0], texto: t, valor: VALORES[t] || null }); }); });
+function aNumero(v) { const s = String(v == null ? '' : v).trim().replace(',', '.'); return /^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN; }
+function claveNombre(n) { return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]+/g, ' ').trim(); }
+function codigoObraValido(c) { return /^\d{3}-\d{3}-[OA]\d{2}-[A-Z]{2,4}(-\d{3})?$/.test(String(c || '')); }
+function rutEsValido(rut) {
+  const m = /^(\d{1,9})-([0-9K])$/.exec(String(rut || '')); if (!m) return false;
+  let suma = 0, mul = 2;
+  for (let i = m[1].length - 1; i >= 0; i--) { suma += Number(m[1][i]) * mul; mul = mul === 7 ? 2 : mul + 1; }
+  const dv = 11 - (suma % 11);
+  return m[2] === (dv === 11 ? '0' : dv === 10 ? 'K' : String(dv));
+}
+function huella(o) { const t = JSON.stringify(o); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return t.length + '.' + h; }
+// Lo que cada persona firma: si cambia después, hay que firmar de nuevo.
+function huellaFirma(d, quien) {
+  const t = d.tablero || {}, p = d.puntos || {}, f = d.fotos || {};
+  const base = [d.fecha, d.ot, d.oc, d.cotizacion, d.itemN, d.obra, d.proyecto, d.cliente, d.rut, d.fechaSalida, d.embalaje, d.armador, d.codigoQr, d.reemplazaA,
+    ['tag', 'nombre', 'tipo', 'edificio', 'ubicacion', 'dimension', 'peso', 'tension', 'fases', 'protA', 'protPolos', 'protCurva', 'protMarca', 'protKa', 'nCircuitos'].map(function (k) { return t[k] || ''; }),
+    PUNTOS.map(function (x) { const r = p[x.id] || {}; return [r.r || '', r.v || '', r.m || '', r.o || '']; }),
+    (d.dif || []).map(function (x) { return [x.circuito || '', x.idn || '', x.t || '', x.mitad || '', x.dispara || '']; }),
+    (d.equipos || []).map(function (x) { return [x.equipo || '', x.serie || '', x.cal || '']; }), f.FOTO_CERRADO || '', f.FOTO_ABIERTO || ''];
+  if (quien === 'REVISOR') base.push([d.revisor, d.lugarRev, d.fechaRev, d.horaRev, d.notas]);
+  return huella(base.map(function (x) { return x == null ? '' : x; }));
+}
+// Devuelve la lista de lo que falta para poder emitir ([] = listo).
+function faltantesProtocolo(d) {
+  const f = [], t = d.tablero || {}, p = d.puntos || {};
+  const falta = function (v, que) { if (!String(v == null ? '' : v).trim()) f.push('Falta ' + que + '.'); };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d.fecha || ''))) f.push('Falta la fecha del protocolo.');
+  if (!codigoObraValido(d.obra)) f.push('Falta el código de obra o no es válido (ejemplo: 006-002-O26-PS).');
+  falta(d.proyecto, 'el proyecto'); falta(d.cliente, 'el cliente');
+  if (!rutEsValido(d.rut)) f.push('Falta el RUT del cliente o no es válido.');
+  falta(d.armador, 'la persona responsable del armado');
+  falta(t.tag, 'el TAG del tablero'); falta(t.nombre, 'el nombre del tablero');
+  if (TIPOS_TABLERO.indexOf(t.tipo) < 0) f.push('Falta el tipo de tablero.');
+  falta(t.dimension, 'la dimensión del tablero'); falta(t.tension, 'la tensión'); falta(t.fases, 'el número de fases');
+  falta(t.protA, 'la corriente de la protección general'); falta(t.nCircuitos, 'el número de circuitos');
+  if (d.codigoQr && !/^TB-\d{6}$/.test(d.codigoQr)) f.push('El código del tablero no es válido (formato TB-000000).');
+  let mide = false;
+  PUNTOS.forEach(function (x) {
+    const r = p[x.id] || {}, q = x.n + ' «' + x.texto + '»';
+    if (r.r === 'NO') { f.push('Punto ' + q + ' está en NO: corrige y vuelve a probar, o marca «no aplica» con motivo.'); return; }
+    if (r.r === 'NA') { if (String(r.m || '').trim().length < 5) f.push('Punto ' + q + ': falta el motivo de «no aplica».'); return; }
+    if (r.r !== 'SI') { f.push('Punto ' + q + ' sin responder.'); return; }
+    if (!x.valor) return;
+    if (x.valor.dif) {
+      mide = true;
+      if (!(d.dif || []).length) f.push('Punto ' + q + ': agrega cada diferencial probado.');
+      (d.dif || []).forEach(function (y, i) {
+        if (!String(y.circuito || '').trim() || !(aNumero(y.idn) > 0) || !(aNumero(y.t) > 0) || ['SI', 'NO'].indexOf(y.dispara) < 0) f.push('Diferencial ' + (i + 1) + ': completa circuito, IΔn, tiempo y botón.');
+        else if (y.dispara === 'NO' || y.mitad === 'DISPARA') f.push('Diferencial ' + (i + 1) + ' (' + y.circuito + ') no pasó la prueba: el punto ' + x.n + ' no puede quedar en SÍ.');
+      });
+    } else if (x.valor.unidad === 'IP') {
+      if (!/^IP[0-9X]{2}[A-Z]{0,2}$/.test(String(r.v || '').toUpperCase().replace(/\s/g, ''))) f.push('Punto ' + q + ': anota el grado IP (ejemplo: IP54).');
+    } else {
+      mide = true;
+      const v = aNumero(r.v);
+      if (!(v > 0)) f.push('Punto ' + q + ': anota el valor medido en ' + x.valor.unidad + '.');
+      else if (x.valor.min && v < x.valor.min) f.push('Punto ' + q + ': ' + r.v + ' ' + x.valor.unidad + ' está bajo el mínimo de ' + x.valor.min + '.');
+    }
+  });
+  if (mide && !(d.equipos || []).length) f.push('Falta el equipo de medición usado.');
+  (d.equipos || []).forEach(function (e, i) { if (!String(e.equipo || '').trim() || !String(e.serie || '').trim()) f.push('Equipo de medición ' + (i + 1) + ': faltan el nombre o la serie.'); });
+  if (!(d.fotos || {}).FOTO_CERRADO) f.push('Falta la foto del tablero cerrado.');
+  if (!(d.fotos || {}).FOTO_ABIERTO) f.push('Falta la foto del tablero abierto.');
+  falta(d.revisor, 'el nombre de quien revisa'); falta(d.lugarRev, 'la ubicación de la revisión');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d.fechaRev || ''))) f.push('Falta la fecha de la revisión.');
+  if (!/^\d{2}:\d{2}$/.test(String(d.horaRev || ''))) f.push('Falta la hora de la revisión.');
+  if (d.armador && d.revisor && claveNombre(d.armador) === claveNombre(d.revisor)) f.push('Quien revisa debe ser una persona distinta de quien armó.');
+  [['ARMADOR', 'del responsable del armado'], ['REVISOR', 'de quien revisa']].forEach(function (x) {
+    const s = (d.firmas || {})[x[0]];
+    if (!s || !s.arch) f.push('Falta la firma ' + x[1] + '.');
+    else if (s.h !== huellaFirma(d, x[0])) f.push('El protocolo cambió después de la firma ' + x[1] + ': debe firmar de nuevo.');
+  });
+  return f;
+}
+// COMUN>>>
+
+// ─── utilidades ───────────────────────────────────────────────
+const $ = (id) => document.getElementById(id);
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function idNuevo(p) { const a = new Uint8Array(8); crypto.getRandomValues(a); return p + Date.now().toString(36).toUpperCase() + Array.from(a, (x) => (x % 36).toString(36)).join('').toUpperCase(); }
+const dos = (n) => String(n).padStart(2, '0');
+function hoyYmd() { const d = new Date(); return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()); }
+function dma(ymd) { return String(ymd || '').split('-').reverse().join('-'); }
+function normalizarRut(r) { const s = String(r || '').toUpperCase().replace(/[^0-9K]/g, ''); return s.length < 2 ? '' : s.slice(0, -1).replace(/^0+/, '') + '-' + s.slice(-1); }
+const copia = (o) => JSON.parse(JSON.stringify(o));
+function cargando(on, txt) { $('cargando').style.display = on ? 'flex' : 'none'; if (txt) $('cargando-txt').textContent = txt; }
+function avisar(m) { alert(m); }
+function enlace(u, t) { return /^https:\/\//.test(u || '') ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t) + '</a>' : ''; }
+
+// ─── IndexedDB ────────────────────────────────────────────────
+let DB = null;
+function abrirDB() {
+  return new Promise((ok, mal) => {
+    const r = indexedDB.open('senercom-pruebas-tableros', 1);
+    r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('kv'); d.createObjectStore('protos', { keyPath: 'id' }); d.createObjectStore('archivos', { keyPath: 'id' }); };
+    r.onsuccess = () => { DB = r.result; ok(); }; r.onerror = () => mal(r.error);
+  });
+}
+function tx(store, modo, fn) {
+  return new Promise((ok, mal) => {
+    const t = DB.transaction(store, modo), q = fn(t.objectStore(store)); let res;
+    if (q) q.onsuccess = () => { res = q.result; };
+    t.oncomplete = () => ok(res); t.onerror = () => mal(t.error);
+    t.onabort = () => mal(t.error || new Error('No se pudo guardar en el equipo (¿sin espacio?).'));
+  });
+}
+const dbGet = (s, k) => tx(s, 'readonly', (st) => st.get(k)), dbAll = (s) => tx(s, 'readonly', (st) => st.getAll());
+const dbPut = (s, v, k) => tx(s, 'readwrite', (st) => (k === undefined ? st.put(v) : st.put(v, k))), dbDel = (s, k) => tx(s, 'readwrite', (st) => st.delete(k));
+
+// ─── estado ───────────────────────────────────────────────────
+let CFG = null, OBRAS = [], CLIENTES = [], PROTOS = [], ARCH = {};
+let vista = 'inicio', actId = null, paso = 'datos', pila = [];
+let token = null, tokenVence = 0, correo = '';
+let sincronizando = false, errorRedTxt = '';
+let REMOTOS = [], BUSCA = { q: '', lista: null, total: 0, error: '' }, HIST = null, TABS = null, fotoTipo = '';
+const haySesion = () => !!token && Date.now() < tokenVence;
+const actual = () => PROTOS.find((p) => p.id === actId);
+
+// ─── backend ──────────────────────────────────────────────────
+async function api(accion, datos, lectura) {
+  if (!BACKEND_URL) throw new Error('La app aún no está conectada a su servidor.');
+  if (!haySesion()) { const e = new Error('Inicia sesión con Google para subir.'); e.tipo = 'SESION'; throw e; }
+  const cuerpo = JSON.stringify(Object.assign({ accion: accion, token: token }, datos || {}));
+  for (let i = lectura ? 2 : 1; ; i--) { // solo las lecturas se reintentan
+    let d;
+    try {
+      const res = await fetch(BACKEND_URL, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: cuerpo });
+      if (!res.ok) throw new Error('error ' + res.status);
+      d = await res.json();
+    } catch (e) { if (i > 1) continue; const x = new Error('Sin conexión con el servidor.'); x.tipo = 'RED'; throw x; }
+    if (d.ok) return d;
+    if (d.tipo === 'SESION') { token = null; try { sessionStorage.removeItem('pt_tok'); } catch (e) {} }
+    const x = new Error(d.error || 'Error del servidor.'); x.tipo = d.tipo || 'SERVIDOR'; throw x;
+  }
+}
+
+// ─── sesión ───────────────────────────────────────────────────
+let clienteToken = null;
+function iniciarSesion() {
+  if (LOCAL) { token = 'LOCAL'; tokenVence = Date.now() + 36e5; correo = 'prueba@senercom.cl'; despuesDeSesion(); return; }
+  if (typeof google === 'undefined' || !google.accounts) { $('gate-msg').innerHTML = '<div class="aviso err">No se pudo cargar el inicio de sesión de Google. Revisa la conexión.</div>'; return; }
+  const b = $('btn-login'); b.disabled = true;
+  clienteToken = clienteToken || google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID, scope: 'openid email', hd: 'senercom.cl',
+    callback: async (r) => {
+      b.disabled = false;
+      if (r.error) { $('gate-msg').innerHTML = '<div class="aviso err">' + esc(r.error) + '</div>'; return; }
+      token = r.access_token; tokenVence = Date.now() + (Number(r.expires_in || 3600) - 120) * 1000;
+      try { sessionStorage.setItem('pt_tok', JSON.stringify({ t: token, v: tokenVence })); } catch (e) {}
+      try { const u = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + token } }).then((x) => x.json()); correo = String(u.email || '').toLowerCase(); localStorage.setItem('pt_correo', correo); } catch (e) {}
+      despuesDeSesion();
+    },
+    error_callback: () => { b.disabled = false; }
+  });
+  clienteToken.requestAccessToken({ prompt: '', hint: localStorage.getItem('pt_correo') || undefined });
+}
+async function despuesDeSesion() {
+  cargando(true, 'Cargando listas…'); $('gate-msg').innerHTML = '';
+  try { CFG = await api('config', {}, true); await dbPut('kv', CFG, 'config'); }
+  catch (e) { if (!CFG) { $('gate').style.display = 'flex'; $('gate-msg').innerHTML = '<div class="aviso err">' + esc(e.message) + '</div>'; return; } }
+  finally { cargando(false); }
+  entrar(); cargarListas(); cargarRemotos(); sincronizar(true);
+}
+function entrar() { $('gate').style.display = 'none'; render(); }
+async function cargarListas() {
+  for (const [accion, poner] of [['obras', (d) => { OBRAS = d.obras; }], ['clientes', (d) => { CLIENTES = d.clientes; }]]) {
+    try { const d = await api(accion, {}, true); poner(d); await dbPut('kv', d[accion], accion); } catch (e) { /* queda la copia guardada en el equipo */ }
+  }
+  pintarListas();
+}
+function pintarListas() {
+  const op = (l) => l.map((x) => '<option value="' + esc(x) + '">').join('');
+  if ($('l-obras')) $('l-obras').innerHTML = op(OBRAS.map((o) => o.codigo + ' · ' + o.nombre));
+  if ($('l-clientes')) $('l-clientes').innerHTML = op(CLIENTES.map((c) => c.nombre + ' · ' + c.rut));
+  document.querySelectorAll('.l-personal').forEach((e) => { e.innerHTML = op(((CFG && CFG.personal) || []).map((x) => x.nombre)); });
+}
+async function cargarRemotos() { try { REMOTOS = (await api('avances', {}, true)).avances; if (vista === 'inicio') render(); } catch (e) { /* sin señal */ } }
+
+// ─── protocolos ───────────────────────────────────────────────
+let tGuardar = null;
+function guardarYa(p) { clearTimeout(tGuardar); return dbPut('protos', copia(p)); }
+function guardar() { const p = actual(); clearTimeout(tGuardar); tGuardar = setTimeout(() => dbPut('protos', copia(p)).then(pintarEstado, (e) => avisar(e.message)), 300); }
+function datosNuevos() {
+  return { id: idNuevo('PT'), prueba: !(CFG && CFG.modo === 'REAL'), fecha: hoyYmd(), ot: '', oc: '', cotizacion: '', itemN: '', obra: '', proyecto: '', cliente: '', rut: '', armador: '', fechaSalida: '', embalaje: '', codigoQr: '', reemplazaA: '',
+    tablero: { tag: '', nombre: '', tipo: '', edificio: '', ubicacion: '', dimension: '', peso: '', tension: '', fases: '', protA: '', protPolos: '', protCurva: '', protMarca: '', protKa: '', nCircuitos: '' },
+    puntos: {}, dif: [], equipos: [], fotos: {}, firmas: {}, notas: '', revisor: '', lugarRev: '', fechaRev: '', horaRev: '' };
+}
+async function crear(d) { const p = { id: d.id, d: d, version: 0, estado: 'BORRADOR', hash: '', error: '', emitido: null, creado: Date.now() }; PROTOS.push(p); await guardarYa(p); actId = p.id; paso = 'datos'; ir('editar'); }
+function nuevo() { if (!CFG) { avisar('Inicia sesión una vez con señal antes de crear protocolos.'); return; } crear(datosNuevos()); }
+// Trae de la planilla un protocolo empezado en otro equipo (o uno emitido que quedó sin PDF).
+async function traer(id) {
+  const r = await api('abrir', { id: id }, true);
+  for (const a of r.archivos) {
+    if (await archivo(a.id)) continue;
+    const f = await api('leerArchivo', { id: a.id }, true), data = 'data:' + f.mime + ';base64,' + f.base64, t = await medir(data);
+    await guardarArchivo({ id: a.id, proto: id, tipo: a.tipo, mime: f.mime, data: data, w: t.w, h: t.h, url: a.url });
+  }
+  let p = PROTOS.find((x) => x.id === id);
+  if (!p) { p = { id: id, creado: Date.now() }; PROTOS.push(p); }
+  Object.assign(p, { d: r.datos, version: r.version, hash: huella(r.datos), error: '', conflicto: false, emitido: r.emitido, estado: r.emitido ? 'EMITIDO' : 'BORRADOR' });
+  await guardarYa(p); return p;
+}
+async function abrirRemoto(btn, id) {
+  btn.disabled = true; cargando(true, 'Trayendo el protocolo…');
+  try { const p = await traer(id); actId = id; paso = 'datos'; ir(p.emitido ? 'inicio' : 'editar'); } catch (e) { avisar(e.message); btn.disabled = false; } finally { cargando(false); }
+}
+function abrir(id) { actId = id; paso = 'datos'; TABS = null; ir('editar'); }
+async function descartar(btn) {
+  const p = actual();
+  if (!confirm('¿Descartar este protocolo? Todavía no tiene folio. Se quita de la lista de todos los equipos.')) return;
+  btn.disabled = true;
+  try { if (p.version) await api('descartarAvance', { id: p.id }); await quitarLocal(p); REMOTOS = REMOTOS.filter((x) => x.id !== p.id); actId = null; ir('inicio'); }
+  catch (e) { avisar(e.message); btn.disabled = false; }
+}
+async function quitarLocal(p) {
+  PROTOS = PROTOS.filter((x) => x !== p); clearTimeout(tGuardar); await dbDel('protos', p.id);
+  for (const a of await dbAll('archivos')) if (a.proto === p.id) { delete ARCH[a.id]; await dbDel('archivos', a.id); }
+}
+
+// ─── archivos ─────────────────────────────────────────────────
+async function archivo(id) { if (!id) return null; if (ARCH[id]) return ARCH[id]; const a = await dbGet('archivos', id); if (a) ARCH[id] = a; return a || null; }
+async function guardarArchivo(a) { ARCH[a.id] = a; await dbPut('archivos', a); }
+function medir(data) { return new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok({ w: i.width, h: i.height, img: i }); i.onerror = () => mal(new Error('No se pudo leer la imagen.')); i.src = data; }); }
+async function comprimir(file) {
+  const data = await new Promise((ok, mal) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = () => mal(new Error('No se pudo leer el archivo.')); l.readAsDataURL(file); });
+  const m = await medir(data), k = Math.min(1, 1600 / Math.max(m.w, m.h)), c = document.createElement('canvas');
+  c.width = Math.round(m.w * k); c.height = Math.round(m.h * k); c.getContext('2d').drawImage(m.img, 0, 0, c.width, c.height);
+  return { data: c.toDataURL('image/jpeg', 0.75), w: c.width, h: c.height };
+}
+function pedirFoto(tipo, galeria) { fotoTipo = tipo; const i = $(galeria ? 'inp-img' : 'inp-foto'); i.value = ''; i.click(); }
+async function fotoElegida(inp) {
+  const f = inp.files && inp.files[0], p = actual(); if (!f || !p || !fotoTipo) return;
+  try {
+    cargando(true, 'Guardando foto…'); const c = await comprimir(f);
+    const a = { id: idNuevo('F'), proto: p.id, tipo: fotoTipo, mime: 'image/jpeg', data: c.data, w: c.w, h: c.h, url: '' };
+    await guardarArchivo(a); p.d.fotos[fotoTipo] = a.id; await guardarYa(p); render();
+  } catch (e) { avisar(e.message); } finally { cargando(false); }
+}
+function miniatura(id) {
+  const a = ARCH[id]; if (a) return '<img src="' + a.data + '" alt="">';
+  if (id) archivo(id).then((x) => { if (x) document.querySelectorAll('[data-mini="' + id + '"]').forEach((e) => { e.outerHTML = miniatura(id); }); });
+  return '<div class="vacio" data-mini="' + esc(id || '') + '">📷</div>';
+}
+
+// ─── subida ───────────────────────────────────────────────────
+function pendiente(p) { return p.estado === 'EMITIDO' ? !p.emitido.pdfUrl : p.estado === 'POR_EMITIR' || huella(p.d) !== p.hash || !!p.faltanArch; }
+const idsArchivos = (d) => [d.fotos.FOTO_CERRADO, d.fotos.FOTO_ABIERTO, (d.firmas.ARMADOR || {}).arch, (d.firmas.REVISOR || {}).arch].filter(Boolean);
+async function subir(p) {
+  if (!p.emitido) {
+    const d = copia(p.d), h = huella(d);
+    if (h !== p.hash) {
+      const r = await api('guardarAvance', { datos: d, version: p.version });
+      if (r.emitido) { await traer(p.id); return subir(p); }
+      p.version = r.version; p.hash = h; p.faltanArch = true; await guardarYa(p);
+    }
+    for (const id of idsArchivos(d)) {
+      const a = await archivo(id); if (!a) throw new Error('Falta en este equipo un archivo del protocolo. Vuelve a tomar la foto o a firmar.');
+      if (!a.url) { a.url = (await api('subirArchivo', { id: a.id, protocolo: p.id, tipo: a.tipo, mime: a.mime, base64: a.data.split(',')[1] })).url; await guardarArchivo(a); }
+    }
+    p.faltanArch = false; await guardarYa(p);
+    if (p.estado !== 'POR_EMITIR') return;
+    const r = await api('emitir', { datos: d });
+    p.emitido = r.emitido; p.d = r.datos; p.estado = 'EMITIDO'; await guardarYa(p);
+  }
+  if (!p.emitido.pdfUrl) {
+    const pdf = await hacerPdf(p.d, p.emitido);
+    p.emitido.pdfUrl = (await api('subirArchivo', { id: 'PDF-' + p.id, protocolo: p.id, tipo: 'PDF', mime: 'application/pdf', base64: pdf.split(',')[1] })).url;
+    await guardarYa(p);
+  }
+}
+async function sincronizar(manual) {
+  if (sincronizando) return;
+  if (!PROTOS.some(pendiente)) { errorRedTxt = ''; pintarEstado(); return; }
+  if (!navigator.onLine) { pintarEstado(); return; }
+  if (!haySesion()) { if (manual && $('gate').style.display === 'none') iniciarSesion(); pintarEstado(); return; }
+  sincronizando = true; errorRedTxt = ''; pintarEstado(); let cambio = false;
+  try {
+    for (const p of PROTOS.slice()) {
+      if (!pendiente(p) || (p.error && !manual) || p.conflicto) continue;
+      const antes = p.estado;
+      try { p.error = ''; await subir(p); }
+      catch (e) {
+        if (['RED', 'SESION', 'OCUPADO'].indexOf(e.tipo) >= 0) { errorRedTxt = e.message; break; }
+        p.error = e.message; if (e.tipo === 'VERSION') p.conflicto = true; await guardarYa(p); cambio = true;
+      }
+      if (p.estado !== antes) cambio = true;
+    }
+  } finally {
+    sincronizando = false; pintarEstado();
+    const a = actual(); if (vista === 'inicio' || (vista === 'editar' && a && cambio)) render();
+  }
+}
+async function resolver(btn, mia) {
+  const p = actual(); btn.disabled = true;
+  try {
+    if (mia) { const r = await api('abrir', { id: p.id }, true); if (r.emitido) await traer(p.id); else { p.version = r.version; p.conflicto = false; p.error = ''; await guardarYa(p); } sincronizar(true); }
+    else await traer(p.id);
+    render();
+  } catch (e) { avisar(e.message); btn.disabled = false; }
+}
+function pintarEstado() {
+  const n = PROTOS.filter(pendiente).length, mal = PROTOS.some((p) => p.error), e = $('pill');
+  const v = sincronizando ? ['pend', '⟳ Subiendo…'] : mal ? ['err', '⚠ Revisar'] : !n ? ['ok', '● Todo subido'] : !navigator.onLine ? ['pend', '● Sin señal · ' + n + ' por subir'] : !haySesion() ? ['pend', '● ' + n + ' por subir · iniciar sesión'] : ['pend', '● ' + n + ' por subir'];
+  e.className = 'pill ' + v[0]; e.textContent = v[1];
+}
+window.addEventListener('online', () => sincronizar()); window.addEventListener('offline', pintarEstado);
+setInterval(() => sincronizar(), 45000);
+
+// ─── navegación ───────────────────────────────────────────────
+function ir(v) { pila.push({ v: vista, a: actId, p: paso }); history.pushState({ n: pila.length }, ''); vista = v; render(); window.scrollTo(0, 0); }
+window.addEventListener('popstate', () => { const x = pila.pop(); if (x) { vista = x.v; actId = x.a; paso = x.p; render(); } });
+function render() {
+  document.querySelectorAll('#menu button').forEach((b) => b.classList.toggle('on', b.dataset.v === vista || (b.dataset.v === 'inicio' && vista === 'editar') || (b.dataset.v === 'buscar' && vista === 'ver')));
+  const p = vista === 'editar' && actual();
+  $('h-sub').textContent = p ? (p.d.obra || 'Sin obra') + ' · ' + (p.d.tablero.tag || 'sin TAG') : correo || 'SENERCOM Ltda.';
+  $('h-iso').innerHTML = CODIGO_APP + ' REV ' + REV_APP + '<br>FOR-TEC-040 REV ' + esc((CFG && CFG.formatoRev) || REV_APP);
+  $('cinta').style.display = CFG && CFG.modo !== 'REAL' ? 'block' : 'none';
+  $('main').innerHTML = ({ inicio: vInicio, editar: vEditar, buscar: vBuscar, ver: vVer }[vista] || vInicio)();
+  pintarListas(); prepararFirmas(); pintarEstado();
+}
+
+// ─── en curso ─────────────────────────────────────────────────
+function vInicio() {
+  const l = PROTOS.slice().sort((a, b) => b.creado - a.creado), curso = l.filter((p) => p.estado !== 'EMITIDO'), em = l.filter((p) => p.estado === 'EMITIDO');
+  const otros = REMOTOS.filter((r) => !PROTOS.some((p) => p.id === r.id));
+  const fila = (p) => {
+    const hechos = PUNTOS.filter((x) => (p.d.puntos[x.id] || {}).r).length;
+    return '<div class="lista-item" onclick="abrir(\'' + esc(p.id) + '\')"><div><div class="t">' + esc(p.d.tablero.tag || 'Sin TAG') + ' · ' + esc(p.d.tablero.nombre || 'tablero nuevo') + '</div><div class="s">' + esc(p.d.obra || 'sin obra') + ' · ' + esc(p.d.cliente) + '</div>' + (p.error ? '<div class="s" style="color:var(--rojo)">' + esc(p.error) + '</div>' : '') + '</div>' +
+      '<div class="d"><span class="chip ' + (p.estado === 'POR_EMITIR' ? 'am' : '') + '">' + (p.estado === 'POR_EMITIR' ? 'Por emitir' : hechos + ' de ' + PUNTOS.length + ' puntos') + '</span></div></div>';
+  };
+  return (CFG && CFG.avisos && CFG.avisos.length ? '<div class="aviso amb">' + CFG.avisos.map(esc).join('<br>') + '</div>' : '') + (errorRedTxt ? '<div class="aviso amb">' + esc(errorRedTxt) + '</div>' : '') +
+    '<div class="card"><h3>En curso en este equipo<span class="der">' + curso.length + '</span></h3>' + (curso.map(fila).join('') || '<div class="vacio-grande">No hay protocolos en curso.</div>') + '<div style="margin-top:10px"><button class="btn" onclick="nuevo()">＋ Nuevo protocolo</button></div></div>' +
+    (otros.length ? '<div class="card"><h3>Empezados en otros equipos</h3>' + otros.map((r) => '<div class="lista-item" style="cursor:default"><div><div class="t">' + esc(r.tag || 'Sin TAG') + '</div><div class="s">' + esc(r.obra) + ' · ' + esc(r.cliente) + '<br>' + esc(r.por) + ' · ' + esc(r.actualizado) + '</div></div><div class="d"><button class="btn sec chico" onclick="abrirRemoto(this,\'' + esc(r.id) + '\')">Continuar aquí</button></div></div>').join('') + '</div>' : '') +
+    (em.length ? '<div class="card"><h3>Emitidos desde este equipo</h3>' + em.map((p) => '<div class="lista-item" onclick="ver(\'' + esc(p.id) + '\')"><div><div class="t mono">' + esc(p.emitido.folio) + '</div><div class="s">' + esc(p.d.tablero.tag) + ' · ' + esc(p.d.obra) + '</div>' + (p.error ? '<div class="s" style="color:var(--rojo)">' + esc(p.error) + '</div>' : '') + '</div><div class="d"><span class="chip ' + (p.emitido.pdfUrl ? 'V">PDF guardado' : 'am">PDF por subir') + '</span></div></div>').join('') + '</div>' : '');
+}
+
+// ─── edición ──────────────────────────────────────────────────
+const PASOS = [['datos', 'Datos'], ['tablero', 'Tablero'], ['puntos', 'Pruebas'], ['fotos', 'Fotos y equipos'], ['cierre', 'Firmas y emisión']];
+function vEditar() {
+  const p = actual(); if (!p) return vInicio();
+  if (p.estado === 'EMITIDO') return '<div class="card"><h3>Protocolo emitido</h3><p>Folio <b class="mono">' + esc(p.emitido.folio) + '</b> · tablero <b class="mono">' + esc(p.emitido.codigoQr) + '</b></p>' + (p.error ? '<div class="aviso err">' + esc(p.error) + '</div>' : '') +
+    '<div class="nota">' + (p.emitido.pdfUrl ? 'El PDF ya está guardado en la carpeta.' : 'El folio ya está asignado. Falta subir el PDF: se hace solo cuando haya señal.') + '</div><div class="fila" style="margin-top:10px"><button class="btn" onclick="descargar(this)">⬇ Descargar PDF</button><button class="btn sec" onclick="ver(\'' + esc(p.id) + '\')">Ver historial</button></div></div>';
+  if (p.estado === 'POR_EMITIR') return '<div class="card"><h3>Listo para emitir</h3>' + (p.error ? '<div class="aviso err">' + esc(p.error) + '</div>' : '<div class="aviso amb">' + (navigator.onLine ? 'Subiendo. El folio lo asigna el servidor.' : 'Sin señal. El folio se asigna solo al volver la conexión.') + '</div>') +
+    '<div class="fila"><button class="btn" onclick="sincronizar(true)">Emitir ahora</button><button class="btn sec" onclick="volverAEditar()">Volver a editar</button></div></div>';
+  const f = { datos: pDatos, tablero: pTablero, puntos: pPuntos, fotos: pFotos, cierre: pCierre }[paso];
+  const i = PASOS.findIndex((x) => x[0] === paso);
+  return (p.conflicto ? '<div class="aviso err"><b>' + esc(p.error) + '</b><br>Elige con cuál seguir; la otra se reemplaza.<div class="fila" style="margin-top:8px"><button class="btn chico" onclick="resolver(this,false)">Usar la más nueva</button><button class="btn sec chico" onclick="resolver(this,true)">Conservar la de este equipo</button></div></div>' : p.error ? '<div class="aviso err">' + esc(p.error) + '</div>' : '') +
+    (p.d.reemplazaA ? '<div class="aviso info">Reemplaza al folio anulado <b>' + esc(p.d.reemplazaA) + '</b>.</div>' : '') +
+    '<div class="pasos">' + PASOS.map((x) => '<button class="' + (x[0] === paso ? 'on' : '') + '" onclick="irPaso(\'' + x[0] + '\')">' + x[1] + '</button>').join('') + '</div>' + f(p.d) +
+    '<div class="fila" style="margin:4px 0 20px">' + (PASOS[i + 1] ? '<button class="btn" onclick="irPaso(\'' + PASOS[i + 1][0] + '\')">Siguiente: ' + PASOS[i + 1][1] + '</button>' : '') + '<button class="lnk" style="margin-left:auto" onclick="descartar(this)">Descartar protocolo</button></div>';
+}
+function irPaso(x) { paso = x; render(); window.scrollTo(0, 0); sincronizar(); }
+async function volverAEditar() { const p = actual(); if (sincronizando) { avisar('Se está subiendo. Espera un momento.'); return; } p.estado = 'BORRADOR'; p.error = ''; await guardarYa(p); render(); }
+// Escribe en p.d siguiendo una ruta «tablero.tag».
+function poner(ruta, v, repintar) { const r = ruta.split('.'); let o = actual().d; while (r.length > 1) o = o[r.shift()]; o[r[0]] = v; guardar(); if (repintar) render(); }
+function campo(lbl, ruta, extra) { let v = actual().d; ruta.split('.').forEach((k) => { v = v[k]; }); return '<div><label class="f">' + lbl + '</label><input value="' + esc(v) + '" oninput="poner(\'' + ruta + '\',this.value)" ' + (extra || '') + '></div>'; }
+function pDatos(d) {
+  return '<datalist id="l-obras"></datalist><datalist id="l-clientes"></datalist><datalist class="l-personal" id="l-pers1"></datalist><div class="card"><h3>Obra y cliente</h3><div class="grid2">' +
+    '<div><label class="f">Código de obra *</label><input list="l-obras" value="' + esc(d.obra) + '" placeholder="Elige o escribe" onchange="elegirObra(this.value)"></div>' + campo('Proyecto *', 'proyecto') +
+    '<div><label class="f">Cliente *</label><input list="l-clientes" value="' + esc(d.cliente) + '" placeholder="Elige o escribe" onchange="elegirCliente(this.value)"></div>' +
+    '<div><label class="f">RUT del cliente *</label><input value="' + esc(d.rut) + '" onchange="poner(\'rut\',normalizarRut(this.value),true)">' + (d.rut && !rutEsValido(d.rut) ? '<div class="apoyo" style="color:var(--rojo)">El RUT no es válido.</div>' : '') + '</div>' +
+    campo('O/T', 'ot') + campo('O/C', 'oc') + campo('Cotización', 'cotizacion') + campo('Ítem N°', 'itemN') + '</div></div>' +
+    '<div class="card"><h3>Armado y salida</h3><div class="grid2">' + campo('Fecha del protocolo *', 'fecha', 'type="date"') + campo('Persona responsable armado *', 'armador', 'list="l-pers1"') + campo('Fecha salida taller', 'fechaSalida', 'type="date"') + campo('Dimensiones y tipo embalaje', 'embalaje') + '</div></div>';
+}
+function elegirObra(v) {
+  const d = actual().d, cod = String(v).split(' · ')[0].toUpperCase().replace(/\s+/g, ''), o = OBRAS.find((x) => x.codigo === cod); d.obra = cod;
+  if (o) { d.proyecto = o.nombre; const c = CLIENTES.find((x) => x.codigo && Number(x.codigo) === Number(o.clienteCodigo)); if (o.cliente) { d.cliente = c ? c.nombre : o.cliente; d.rut = c ? c.rut : ''; } }
+  TABS = null; guardar(); render();
+}
+function elegirCliente(v) { const d = actual().d, c = CLIENTES.find((x) => x.nombre + ' · ' + x.rut === v); d.cliente = c ? c.nombre : v.trim(); if (c) d.rut = c.rut; TABS = null; guardar(); render(); }
+function pTablero(d) {
+  const t = d.tablero;
+  return '<div class="card"><h3>Código del tablero</h3><div class="nota">Un tablero nuevo recibe su código TB- al emitir. Si el tablero ya está registrado en Mantenimiento, elige su código.</div><div class="fila" style="margin-top:8px">' +
+    (d.codigoQr ? '<span class="chip teal mono">' + esc(d.codigoQr) + '</span><button class="lnk" onclick="poner(\'codigoQr\',\'\',true)">Es un tablero nuevo</button>' : '<span class="chip">Tablero nuevo</span>') + '<button class="btn sec chico" onclick="verTableros(this)">Buscar en Mantenimiento</button></div>' +
+    (TABS ? '<label class="f">Tableros del cliente (' + TABS.length + ')</label>' + (TABS.length ? '<select onchange="poner(\'codigoQr\',this.value,true)"><option value="">Tablero nuevo</option>' + TABS.map((x) => '<option value="' + esc(x.codigoQr) + '"' + (x.codigoQr === d.codigoQr ? ' selected' : '') + '>' + esc(x.codigoQr + ' · ' + x.tag + ' · ' + x.nombre + (x.edificio ? ' · ' + x.edificio : '')) + '</option>').join('') + '</select>' : '<div class="nota">Este cliente no tiene tableros registrados.</div>') : '') + '</div>' +
+    '<div class="card"><h3>Identificación</h3><div class="grid2">' + campo('TAG *', 'tablero.tag', 'maxlength="40"') + campo('Nombre del tablero *', 'tablero.nombre') +
+    '<div><label class="f">Tipo *</label><select onchange="poner(\'tablero.tipo\',this.value)"><option value="">Elige…</option>' + TIPOS_TABLERO.map((x) => '<option' + (t.tipo === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>' +
+    campo('Dimensión (mm) *', 'tablero.dimension', 'placeholder="alto x ancho x fondo"') + campo('Peso', 'tablero.peso') + campo('Edificio', 'tablero.edificio') + campo('Ubicación', 'tablero.ubicacion') + '</div></div>' +
+    '<div class="card"><h3>Datos eléctricos</h3><div class="grid2">' + campo('Tensión (V) *', 'tablero.tension', 'inputmode="numeric"') + campo('Fases *', 'tablero.fases', 'inputmode="numeric"') + campo('Protección general (A) *', 'tablero.protA', 'inputmode="numeric"') + campo('Polos', 'tablero.protPolos') +
+    campo('Curva', 'tablero.protCurva') + campo('Poder de corte (kA)', 'tablero.protKa', 'inputmode="decimal"') + campo('Marca y modelo', 'tablero.protMarca') + campo('N° de circuitos *', 'tablero.nCircuitos', 'inputmode="numeric"') + '</div></div>';
+}
+async function verTableros(btn) {
+  const d = actual().d; if (!rutEsValido(d.rut)) { avisar('Primero completa el RUT del cliente en «Datos».'); return; }
+  btn.disabled = true; btn.textContent = 'Buscando…';
+  try { TABS = (await api('tablerosCliente', { rut: d.rut }, true)).tableros; } catch (e) { avisar(e.message); } render();
+}
+function pPuntos(d) {
+  return SECCIONES.map((s) => { const l = PUNTOS.filter((x) => x.seccion === s[0]); return '<div class="card"><h3>' + esc(s[0]) + '<span class="der" data-sec="' + esc(s[0]) + '">' + cuenta(d, s[0]) + '</span></h3>' + l.map((x) => '<div class="item" id="it-' + x.id + '">' + puntoHtml(d, x) + '</div>').join('') + '</div>'; }).join('');
+}
+function cuenta(d, s) { const l = PUNTOS.filter((x) => x.seccion === s); return l.filter((x) => (d.puntos[x.id] || {}).r).length + ' de ' + l.length; }
+function puntoHtml(d, x) {
+  const r = d.puntos[x.id] || {}, b = (v, t) => '<button class="' + (r.r === v ? 'on-' + v : '') + '" onclick="responder(\'' + x.id + '\',\'' + v + '\')">' + t + '</button>';
+  let h = '<div class="q"><span class="cod">' + x.n + '</span><div>' + esc(x.texto) + '</div></div><div class="ctrl"><div class="sna">' + b('SI', 'SÍ') + b('NO', 'NO') + b('NA', 'N/A') + '</div>';
+  if (r.r === 'NO') h += '<div class="hall">Con un «NO» no se puede emitir. Corrige y vuelve a probar, o marca «N/A» con el motivo.</div>';
+  if (r.r === 'NA') h += '<div class="obs"><input placeholder="Motivo de «no aplica» *" value="' + esc(r.m || '') + '" oninput="dato(\'' + x.id + '\',\'m\',this.value)"></div>';
+  if (r.r === 'SI' && x.valor) {
+    if (x.valor.dif) h += tablaDif(d);
+    else {
+      const v = aNumero(r.v), bajo = x.valor.min && v < x.valor.min;
+      h += '<div class="num" style="margin-top:8px"><input ' + (x.valor.unidad === 'IP' ? 'placeholder="IP54"' : 'inputmode="decimal" placeholder="Medido"') + ' value="' + esc(r.v || '') + '" oninput="dato(\'' + x.id + '\',\'v\',this.value)" onchange="pintarPunto(\'' + x.id + '\')"><span class="nota">' + (x.valor.unidad === 'IP' ? '' : x.valor.unidad) + '</span>' + (bajo ? '<span class="sem R">Bajo el mínimo</span>' : '') + '</div>';
+    }
+  }
+  return h + (r.o || r.verO ? '<div class="obs"><input placeholder="Observación" value="' + esc(r.o || '') + '" oninput="dato(\'' + x.id + '\',\'o\',this.value)"></div>' : '<button class="lnk" onclick="dato(\'' + x.id + '\',\'verO\',1);pintarPunto(\'' + x.id + '\')">＋ Observación</button>') + '</div>';
+}
+function pintarPunto(id) { const d = actual().d, x = PUNTOS.find((y) => y.id === id); $('it-' + id).innerHTML = puntoHtml(d, x); document.querySelectorAll('[data-sec]').forEach((e) => { e.textContent = cuenta(d, e.dataset.sec); }); }
+function dato(id, k, v) { const p = actual().d.puntos; (p[id] = p[id] || {})[k] = v; guardar(); }
+function responder(id, v) { const r = actual().d.puntos[id] || {}; dato(id, 'r', r.r === v ? '' : v); pintarPunto(id); }
+const PDIF = PUNTOS.find((x) => x.valor && x.valor.dif).id;
+function tablaDif(d) {
+  const s = (i, k, ops) => '<select onchange="dif(' + i + ',\'' + k + '\',this.value)"><option value="">—</option>' + ops.map((o) => '<option value="' + o[0] + '"' + (d.dif[i][k] === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
+  const n = (i, k, w) => '<input style="width:' + w + 'px" ' + (k === 'circuito' ? '' : 'inputmode="decimal" ') + 'value="' + esc(d.dif[i][k] || '') + '" oninput="dif(' + i + ',\'' + k + '\',this.value)">';
+  return '<div class="tabla-scroll" style="margin-top:8px"><table><tr><th>Circuito</th><th>IΔn (mA)</th><th>Tiempo (ms)</th><th>A ½ IΔn</th><th>Botón</th><th></th></tr>' + d.dif.map((x, i) => '<tr><td>' + n(i, 'circuito', 110) + '</td><td>' + n(i, 'idn', 70) + '</td><td>' + n(i, 't', 80) + '</td><td>' + s(i, 'mitad', [['NO DISPARA', 'No dispara'], ['DISPARA', 'Dispara']]) + '</td><td>' + s(i, 'dispara', [['SI', 'Dispara'], ['NO', 'No dispara']]) + '</td><td><button class="lnk" onclick="actual().d.dif.splice(' + i + ',1);guardar();pintarPunto(PDIF)">✕</button></td></tr>').join('') +
+    '</table></div><button class="btn sec chico" style="margin-top:6px" onclick="actual().d.dif.push({circuito:\'\',idn:\'\',t:\'\',mitad:\'\',dispara:\'\'});guardar();pintarPunto(PDIF)">＋ Diferencial</button> ';
+}
+function dif(i, k, v) { actual().d.dif[i][k] = v; guardar(); }
+function pFotos(d) {
+  const foto = (t, l) => '<div class="foto-slot">' + miniatura(d.fotos[t]) + '<div style="flex:1"><b>' + l + '</b><div class="fila" style="margin-top:4px"><button class="btn sec chico" onclick="pedirFoto(\'' + t + '\')">📷 Tomar</button><button class="btn sec chico" onclick="pedirFoto(\'' + t + '\',true)">Elegir archivo</button></div></div></div>';
+  const cat = (CFG && CFG.equipos) || [];
+  return '<div class="card"><h3>Fotos del tablero</h3>' + foto('FOTO_CERRADO', 'Tablero cerrado *') + foto('FOTO_ABIERTO', 'Tablero abierto *') + '</div>' +
+    '<div class="card"><h3>Equipos de medición usados</h3>' + d.equipos.map((e, i) => { const v = e.cal && e.cal < d.fecha; return '<div style="border-bottom:1px solid var(--gb);padding-bottom:10px"><div class="grid2">' + campo('Equipo *', 'equipos.' + i + '.equipo') + campo('Serie *', 'equipos.' + i + '.serie') + '<div><label class="f">Calibración vigente hasta</label><input type="date" value="' + esc(e.cal) + '" onchange="poner(\'equipos.' + i + '.cal\',this.value,true)"></div></div>' + (v ? '<div class="aviso amb">La calibración está vencida. Quedará indicado en el protocolo.</div>' : '') + '<button class="lnk" onclick="actual().d.equipos.splice(' + i + ',1);guardar();render()">Quitar</button></div>'; }).join('') +
+    '<div class="fila" style="margin-top:10px">' + (cat.length ? '<select style="max-width:320px" onchange="agregarEquipo(this.value)"><option value="">Agregar del listado…</option>' + cat.map((e, i) => '<option value="' + i + '">' + esc(e.equipo + ' · ' + (e.serie || 'sin serie')) + '</option>').join('') + '</select>' : '') + '<button class="btn sec chico" onclick="agregarEquipo(\'\')">＋ Escribir otro</button></div></div>';
+}
+function agregarEquipo(i) { const e = i === '' ? {} : CFG.equipos[i]; actual().d.equipos.push({ equipo: e.equipo || '', serie: e.serie || '', cal: e.cal || '' }); guardar(); render(); }
+function pCierre(d) {
+  const firma = (k, l, n) => {
+    const s = d.firmas[k], mal = s && s.h !== huellaFirma(d, k);
+    return '<div class="firma" style="margin-bottom:14px"><label class="f">' + l + ': <b>' + esc(n || 'falta el nombre') + '</b></label>' + (s ? miniatura(s.arch) + (mal ? '<div class="aviso amb">El protocolo cambió después de esta firma: debe firmar de nuevo.</div>' : '') + '<div><button class="lnk" onclick="borrarFirma(\'' + k + '\')">Volver a firmar</button></div>'
+      : '<canvas data-firma="' + k + '"></canvas><div class="fila" style="margin-top:6px"><button class="btn chico" onclick="guardarFirma(\'' + k + '\')">Guardar firma</button><button class="btn sec chico" onclick="render()">Limpiar</button></div>') + '</div>';
+  };
+  const f = faltantesProtocolo(d);
+  return '<datalist class="l-personal" id="l-pers2"></datalist><div class="card"><h3>Notas y revisión</h3><label class="f">Notas</label><textarea maxlength="2000" oninput="poner(\'notas\',this.value)">' + esc(d.notas) + '</textarea><div class="grid2">' +
+    '<div><label class="f">Revisado por * (distinto de quien armó)</label><input list="l-pers2" value="' + esc(d.revisor) + '" onchange="poner(\'revisor\',this.value,true)"></div><div><label class="f">Ubicación *</label><input value="' + esc(d.lugarRev) + '" onchange="poner(\'lugarRev\',this.value,true)"></div>' +
+    '<div><label class="f">Fecha *</label><input type="date" value="' + esc(d.fechaRev) + '" onchange="poner(\'fechaRev\',this.value,true)"></div><div><label class="f">Hora *</label><input type="time" value="' + esc(d.horaRev) + '" onchange="poner(\'horaRev\',this.value,true)"></div></div>' +
+    '<button class="lnk" onclick="revisarAhora()">Usar la fecha y hora de ahora</button></div>' +
+    '<div class="card"><h3>Firmas</h3>' + firma('ARMADOR', 'Responsable armado', d.armador) + firma('REVISOR', 'Quien revisa', d.revisor) + '</div>' +
+    '<div class="card"><h3>Emisión</h3>' + (f.length ? '<div class="aviso amb"><b>Para emitir falta (' + f.length + '):</b><br>' + f.slice(0, 12).map(esc).join('<br>') + (f.length > 12 ? '<br>… y ' + (f.length - 12) + ' más' : '') + '</div>' : '<div class="aviso ok">Todo completo. Al emitir recibe su folio y ya no se puede editar.</div>') + '<button class="btn" id="btn-emitir" onclick="emitir(this)"' + (f.length ? ' disabled' : '') + '>Emitir protocolo</button></div>';
+}
+function revisarAhora() { const n = new Date(), d = actual().d; d.fechaRev = hoyYmd(); d.horaRev = dos(n.getHours()) + ':' + dos(n.getMinutes()); guardar(); render(); }
+const FIRMAS = {};
+function prepararFirmas() { // el tamaño se calcula al mostrar la vista
+  document.querySelectorAll('canvas[data-firma]').forEach((cv) => {
+    const r = cv.getBoundingClientRect(), k = window.devicePixelRatio || 1, g = cv.getContext('2d'); cv.width = r.width * k; cv.height = r.height * k;
+    g.scale(k, k); g.lineWidth = 2.2; g.lineCap = 'round'; g.strokeStyle = '#111'; const f = FIRMAS[cv.dataset.firma] = { cv: cv, trazos: 0 }; let dib = false;
+    const pos = (e) => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    cv.onpointerdown = (e) => { dib = true; try { cv.setPointerCapture(e.pointerId); } catch (x) {} g.beginPath(); g.moveTo(...pos(e)); };
+    cv.onpointermove = (e) => { if (dib) { g.lineTo(...pos(e)); g.stroke(); f.trazos++; } }; cv.onpointerup = cv.onpointercancel = () => { dib = false; };
+  });
+}
+async function guardarFirma(k) {
+  const p = actual(), d = p.d, f = FIRMAS[k], nombre = k === 'ARMADOR' ? d.armador : d.revisor;
+  if (!nombre) { avisar('Primero escribe el nombre de quien firma.'); return; }
+  if (!f || f.trazos < 5) { avisar('Firma en el recuadro primero.'); return; }
+  const r = f.cv.getBoundingClientRect(), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.round(r.width); c.height = Math.round(r.height);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(f.cv, 0, 0, c.width, c.height);
+  const a = { id: idNuevo('S'), proto: p.id, tipo: 'FIRMA_' + k, mime: 'image/png', data: c.toDataURL('image/png'), w: c.width, h: c.height, url: '' };
+  await guardarArchivo(a); d.firmas[k] = { arch: a.id, h: huellaFirma(d, k) }; await guardarYa(p); render();
+}
+async function borrarFirma(k) { const p = actual(); delete p.d.firmas[k]; await guardarYa(p); render(); }
+async function emitir(btn) {
+  const p = actual(); btn.disabled = true;
+  if (faltantesProtocolo(p.d).length) { render(); return; }
+  if (!confirm('¿Emitir el protocolo del tablero ' + p.d.tablero.tag + '? Después no se puede editar.')) { btn.disabled = false; return; }
+  p.estado = 'POR_EMITIR'; p.error = ''; await guardarYa(p); render(); sincronizar(true);
+}
+
+// ─── emitidos e historial ─────────────────────────────────────
+async function buscar(q) {
+  if (q != null) BUSCA.q = q; BUSCA.lista = null; BUSCA.error = ''; if (vista === 'buscar') render();
+  try { const r = await api('buscar', { q: BUSCA.q }, true); BUSCA.lista = r.protocolos; BUSCA.total = r.total; } catch (e) { BUSCA.lista = []; BUSCA.error = e.message; }
+  if (vista === 'buscar') render();
+}
+const chipEstado = (e) => '<span class="chip ' + (e === 'ANULADO' ? 'R' : 'V') + '">' + (e === 'ANULADO' ? 'Anulado' : 'Emitido') + '</span>';
+function filaEmitido(x) { return '<div class="lista-item" onclick="ver(\'' + esc(x.id) + '\')"><div><div class="t"><span class="mono">' + esc(x.folio) + '</span> · ' + esc(x.tag) + '</div><div class="s">' + esc(x.codigoQr) + ' · ' + esc(x.obra) + ' · ' + esc(x.cliente) + '</div></div><div class="d">' + chipEstado(x.estado) + '<div class="s">' + esc(x.fecha) + '</div></div></div>'; }
+function vBuscar() {
+  return '<div class="card"><h3>Protocolos emitidos</h3><form class="fila" onsubmit="event.preventDefault();buscar($(\'q\').value)"><input id="q" style="flex:1;min-width:180px" placeholder="Folio, código TB-, TAG, obra o cliente" value="' + esc(BUSCA.q) + '"><button class="btn">Buscar</button></form>' +
+    (BUSCA.error ? '<div class="aviso err">' + esc(BUSCA.error) + '</div>' : !BUSCA.lista ? '<div class="vacio-grande">Buscando…</div>' : BUSCA.lista.map(filaEmitido).join('') || '<div class="vacio-grande">No hay protocolos con esa búsqueda.</div>') + (BUSCA.lista && BUSCA.total > BUSCA.lista.length ? '<div class="nota">Se muestran los ' + BUSCA.lista.length + ' más nuevos de ' + BUSCA.total + '.</div>' : '') + '</div>';
+}
+async function ver(id) { HIST = { id: id }; ir('ver'); try { HIST = Object.assign({ id: id }, await api('historial', { id: id }, true)); } catch (e) { HIST.error = e.message; } if (vista === 'ver') render(); }
+function vVer() {
+  const h = HIST; if (!h) return vBuscar();
+  if (h.error) return '<div class="aviso err">' + esc(h.error) + '</div>'; if (!h.protocolo) return '<div class="vacio-grande">Cargando…</div>';
+  const o = h.protocolo, tr = (l) => '<tr>' + l.map((x) => '<td>' + x + '</td>').join('') + '</tr>';
+  return '<div class="card"><h3><span class="mono">' + esc(o.folio) + '</span><span class="der">' + chipEstado(o.estado) + '</span></h3><table>' + tr(['Tablero', '<b>' + esc(o.tag) + '</b> · ' + esc(o.nombre) + ' · <span class="mono">' + esc(o.codigoQr) + '</span>']) + tr(['Obra', esc(o.obra) + ' · ' + esc(o.proyecto)]) + tr(['Cliente', esc(o.cliente)]) + tr(['Fecha', esc(o.fecha) + ' · emitido ' + esc(o.emitido) + ' por ' + esc(o.por)]) + tr(['Armó / revisó', esc(o.armador) + ' / ' + esc(o.revisor)]) +
+    (o.reemplazaA ? tr(['Reemplaza a', esc(o.reemplazaA)]) : '') + (o.estado === 'ANULADO' ? tr(['Anulado', esc(o.anulado) + ' por ' + esc(o.anuladoPor) + '<br>' + esc(o.motivo)]) : '') + (o.reemplazadoPor ? tr(['Reemplazado por', esc(o.reemplazadoPor)]) : '') + '</table>' +
+    '<div class="fila" style="margin-top:12px">' + (o.pdfUrl ? enlace(o.pdfUrl, '📄 Abrir PDF') : '<button class="btn chico" onclick="completarPdf(this)">Generar el PDF que falta</button>') + enlace(o.carpetaUrl, '📁 Carpeta') +
+    (o.estado === 'ANULADO' ? (o.reemplazadoPor ? '' : '<button class="btn sec chico" onclick="reemplazar(this)">Crear reemplazo</button>') : CFG && CFG.puedeAnular ? '<button class="btn sec chico" onclick="anular(this)">Anular</button>' : '') + '</div></div>' + comparacion(h) +
+    '<div class="card"><h3>Protocolos de este tablero</h3>' + h.protocolos.map(filaEmitido).join('') + '</div>';
+}
+// Datos de origen junto a lo medido en cada mantención.
+function comparacion(h) {
+  const m = h.mantenciones, n3 = (x) => { const v = x.mediciones.find((y) => y.item === 'N3'); return v ? esc(v.valor + ' ' + v.unidad) : '—'; };
+  const ds = (x) => { const v = x.mediciones.filter((y) => y.item.indexOf('A76-') === 0); return v.length ? v.map((y) => esc(y.valor)).join(' · ') + ' ms' : '—'; };
+  return '<div class="card"><h3>Datos de origen</h3><div class="tabla-scroll"><table><tr><th>Medición</th><th>Valor de origen</th></tr>' + h.mediciones.map((x) => '<tr><td>' + esc(x.MEDICION) + '</td><td>' + esc(x.VALOR) + (x.UNIDAD === 'IP' ? '' : ' ' + esc(x.UNIDAD)) + '</td></tr>').join('') + h.diferenciales.map((x) => '<tr><td>Diferencial ' + esc(x.CIRCUITO) + ' · ' + esc(x.IDN_MA) + ' mA</td><td>' + esc(x.T_MS) + ' ms</td></tr>').join('') + '</table></div></div>' +
+    '<div class="card"><h3>Mantenciones en terreno<span class="der">' + m.length + '</span></h3>' + (h.aviso ? '<div class="aviso amb">' + esc(h.aviso) + '</div>' : '') + (m.length ? '<div class="tabla-scroll"><table><tr><th>Fecha</th><th>Resultado</th><th>Aislación</th><th>Diferenciales</th><th></th></tr>' + m.map((x) => '<tr><td>' + esc(x.fecha) + '</td><td>' + esc(x.resultado) + '</td><td>' + n3(x) + '</td><td>' + ds(x) + '</td><td>' + enlace(x.pdfUrl, 'PDF') + '</td></tr>').join('') + '</table></div><div class="nota" style="margin-top:8px">La aislación en terreno mide el alimentador y la de origen mide el tablero: compárala con cuidado.</div>' : '<div class="nota">Todavía no hay mantenciones registradas con este código.</div>') + '</div>';
+}
+async function anular(btn) {
+  const m = prompt('Motivo de la anulación (el folio ' + HIST.protocolo.folio + ' no se borra):'); if (m == null) return;
+  btn.disabled = true;
+  try { const r = await api('anular', { id: HIST.id, motivo: m }), p = PROTOS.find((x) => x.id === HIST.id); if (p) { p.emitido = r.emitido; await guardarYa(p); } HIST = Object.assign({ id: HIST.id }, await api('historial', { id: HIST.id }, true)); render(); } catch (e) { avisar(e.message); btn.disabled = false; }
+}
+async function reemplazar(btn) {
+  btn.disabled = true;
+  try {
+    const r = await api('abrir', { id: HIST.id }, true), d = Object.assign(datosNuevos(), copia(r.datos)), n = datosNuevos();
+    Object.assign(d, { id: n.id, prueba: n.prueba, fecha: n.fecha, fotos: {}, firmas: {}, revisor: '', lugarRev: '', fechaRev: '', horaRev: '', reemplazaA: r.emitido.folio, codigoQr: /^TB-\d{6}$/.test(r.emitido.codigoQr) ? r.emitido.codigoQr : '' });
+    crear(d);
+  } catch (e) { avisar(e.message); btn.disabled = false; }
+}
+async function completarPdf(btn) { btn.disabled = true; cargando(true, 'Generando PDF…'); try { const p = await traer(HIST.id); await subir(p); HIST.protocolo.pdfUrl = p.emitido.pdfUrl; HIST.protocolo.carpetaUrl = p.emitido.carpetaUrl; render(); } catch (e) { avisar(e.message); btn.disabled = false; } finally { cargando(false); } }
+async function descargar(btn) {
+  const p = actual(); btn.disabled = true;
+  try { const l = document.createElement('a'); l.href = await hacerPdf(p.d, p.emitido); l.download = p.emitido.folio + ' FOR-TEC-040 ' + p.d.tablero.tag + '.pdf'; l.click(); } catch (e) { avisar(e.message); } finally { btn.disabled = false; }
+}
+
+// ─── PDF ──────────────────────────────────────────────────────
+let LOGO = null;
+// Las letras del PDF no traen estos símbolos.
+const pt = (s) => String(s == null ? '' : s).replace(/≥/g, '>=').replace(/IΔn/g, 'Idn').replace(/MΩ/g, 'MOhm').replace(/[Ωω]/g, 'Ohm').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, '-').replace(/[^\u0000-\u00ff]/g, '?');
+async function hacerPdf(d, em) {
+  if (!window.jspdf) throw new Error('No se cargó el generador de PDF. Abre la app una vez con conexión.');
+  if (!LOGO) { const m = await medir('logo-senercom.png'), c = document.createElement('canvas'); c.width = 240; c.height = Math.round(240 * m.h / m.w); c.getContext('2d').drawImage(m.img, 0, 0, c.width, c.height); LOGO = { data: c.toDataURL('image/png'), k: m.h / m.w }; }
+  const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true }), W = 210, M = 14, AN = W - 2 * M, teal = [0, 59, 73], nar = [207, 69, 32], gris = [107, 114, 128], negro = [30, 30, 30], verde = [46, 125, 50]; let y = 0;
+  const T = (s, x, yy, op) => doc.text(Array.isArray(s) ? s : pt(s), x, yy, op), partir = (s, w) => doc.splitTextToSize(pt(s), w), color = (c) => doc.setTextColor(...c), letra = (t, n) => { doc.setFont('helvetica', n ? 'bold' : 'normal'); doc.setFontSize(t); };
+  const encabezado = () => {
+    const lw = Math.min(26, 16 / LOGO.k); doc.addImage(LOGO.data, 'PNG', M, 8, lw, lw * LOGO.k, 'logo', 'FAST');
+    color(teal); letra(13, 1); T('PROTOCOLO DE PRUEBAS DE TABLERO', M + lw + 4, 14); letra(8.5); color(gris); T('SENERCOM Ltda. · Puntos del PRO-TEC-032 REV 0', M + lw + 4, 20);
+    doc.setDrawColor(...nar); doc.setLineWidth(0.4); doc.rect(W - M - 48, 8, 48, 17); color(teal); letra(11, 1); T(em.folio, W - M - 24, 13.5, { align: 'center' }); letra(7.5); T(em.formato, W - M - 24, 18, { align: 'center' }); T('Fecha ' + dma(d.fecha), W - M - 24, 22.5, { align: 'center' }); doc.line(M, 28, W - M, 28); y = 32;
+    if (d.prueba) { color([198, 40, 40]); letra(9, 1); T('PRUEBA - SIN VALIDEZ', W / 2, 27, { align: 'center' }); }
+  };
+  const salto = (h) => { if (y + h > 282) { doc.addPage(); encabezado(); } };
+  const titulo = (t, junto) => { salto(9 + (junto || 8)); doc.setFillColor(251, 195, 174); doc.rect(M, y, AN, 6, 'F'); color(teal); letra(9, 1); T(t, M + 2, y + 4.2); y += 8.5; letra(8.5); };
+  const pares = (l) => { for (let i = 0; i < l.length; i += 2) { const c = [l[i], l[i + 1]].map((p) => p && partir(p[1] || '-', AN / 2 - 36)); letra(8.5); const h = Math.max(...c.filter(Boolean).map((x) => x.length)) * 3.8 + 1.2; salto(h); c.forEach((x, j) => { if (!x) return; const px = M + j * AN / 2; color(gris); T(l[i + j][0], px, y + 2.5); color(negro); T(x, px + 33, y + 2.5); }); y += h; } y += 1.5; };
+  const fila = (n, txt, res, col, sub) => { letra(8); const a = partir(txt, 112), b = sub ? partir(sub, 112) : [], c = partir(res, 46), h = Math.max(a.length + b.length, c.length) * 3.5 + 1.3; salto(h); color(gris); T(String(n), M, y + 2.8); color(negro); T(a, M + 9, y + 2.8); if (b.length) { color(gris); T(b, M + 9, y + 2.8 + a.length * 3.5); } color(col || negro); letra(8, 1); T(c, M + 134, y + 2.8); y += h; doc.setDrawColor(229, 231, 235); doc.setLineWidth(0.2); doc.line(M, y - 0.4, W - M, y - 0.4); };
+  const imagen = async (id, x, yy, an, al) => { const a = await archivo(id); if (!a) throw new Error('Falta una imagen del protocolo en este equipo.'); const k = Math.min(an / a.w, al / a.h); doc.addImage(a.data, a.mime === 'image/png' ? 'PNG' : 'JPEG', x, yy, a.w * k, a.h * k, a.id, 'FAST'); };
+  const t = d.tablero; encabezado();
+  titulo('Identificación');
+  const y0 = y, real = /^TB-\d{6}$/.test(em.codigoQr);
+  pares([['Cliente', d.cliente], ['RUT', d.rut], ['Proyecto', d.proyecto], ['Obra', d.obra], ['O/T', d.ot], ['O/C', d.oc], ['Cotización', d.cotizacion], ['Ítem N°', d.itemN], ['Tablero', t.tag + ' · ' + t.nombre], ['Código', em.codigoQr], ['Tipo', t.tipo], ['Ubicación', [t.edificio, t.ubicacion].filter(Boolean).join(' · ')], ['Dimensión (mm)', t.dimension], ['Peso', t.peso], ['Responsable armado', d.armador], ['Fecha salida taller', dma(d.fechaSalida)], ['Embalaje', d.embalaje]].concat(em.reemplazaA ? [['Reemplaza a', em.reemplazaA]] : []));
+  titulo('Datos eléctricos');
+  pares([['Tensión / fases', t.tension + ' V / ' + t.fases], ['N° de circuitos', t.nCircuitos], ['Protección general', [t.protA + ' A', t.protPolos && t.protPolos + ' polos', t.protCurva && 'curva ' + t.protCurva, t.protKa && t.protKa + ' kA'].filter(Boolean).join(' · ')], ['Marca y modelo', t.protMarca]]);
+  SECCIONES.forEach((s) => { titulo(s[0]); PUNTOS.filter((x) => x.seccion === s[0]).forEach((x) => {
+    const r = d.puntos[x.id] || {}, na = r.r === 'NA', v = !na && x.valor && !x.valor.dif ? ' · ' + (x.valor.unidad === 'IP' ? String(r.v).toUpperCase() : r.v + ' ' + x.valor.unidad) : '';
+    fila(x.n, x.texto, na ? 'NO APLICA' : 'SÍ' + v, na ? gris : verde, [na ? 'Motivo: ' + r.m : '', r.o ? 'Obs.: ' + r.o : ''].filter(Boolean).join(' · '));
+    if (!na && x.valor && x.valor.dif) d.dif.forEach((q) => fila('', 'Circuito ' + q.circuito + ' · IΔn ' + q.idn + ' mA' + (q.mitad ? ' · a ½ IΔn no dispara' : '') + ' · botón: dispara', q.t + ' ms'));
+  }); y += 2; });
+  if (d.equipos.length) { titulo('Equipos de medición'); d.equipos.forEach((e, i) => fila(i + 1, e.equipo + ' · serie ' + e.serie, !e.cal ? 'Calibración sin dato' : (e.cal < d.fecha ? 'Calibración VENCIDA ' : 'Calibración hasta ') + dma(e.cal), e.cal && e.cal < d.fecha ? [168, 107, 0] : null)); y += 2; }
+  titulo('Notas'); letra(8.5); color(negro); partir(d.notas || 'Sin notas.', AN).forEach((l) => { salto(4); T(l, M, y + 2.5); y += 4; }); y += 2;
+  titulo('Fotos', 68); for (const [i, f, l] of [[0, 'FOTO_CERRADO', 'Tablero cerrado'], [1, 'FOTO_ABIERTO', 'Tablero abierto']]) { const x = M + i * (AN / 2 + 2); letra(8); color(gris); T(l, x, y + 2); await imagen(d.fotos[f], x, y + 4, AN / 2 - 2, 60); } y += 68;
+  titulo('Revisión y firmas', 50); pares([['Revisado por', d.revisor], ['Ubicación', d.lugarRev], ['Fecha', dma(d.fechaRev)], ['Hora', d.horaRev]]);
+  for (const [i, k, l, n] of [[0, 'ARMADOR', 'Responsable armado', d.armador], [1, 'REVISOR', 'Quien revisa', d.revisor]]) { const x = M + i * (AN / 2 + 2); await imagen(d.firmas[k].arch, x, y, 60, 22); doc.setDrawColor(150, 150, 150); doc.line(x, y + 24, x + 70, y + 24); letra(8.5); color(negro); T(n, x, y + 28); color(gris); T(l, x, y + 32); }
+  y += 36;
+  if (real && window.qrcode) { salto(30); const q = window.qrcode(0, 'M'); q.addData(URL_FICHA + em.codigoQr); q.make(); const n = q.getModuleCount(), k = 24 / n; doc.setFillColor(0, 0, 0); for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) doc.rect(M + c * k, y + r * k, k + 0.02, k + 0.02, 'F'); letra(9, 1); color(teal); T(em.codigoQr, M + 28, y + 10); letra(8); color(gris); T('Código del tablero para su historial de mantención.', M + 28, y + 15); }
+  const total = doc.getNumberOfPages(); for (let i = 1; i <= total; i++) { doc.setPage(i); letra(7); color(gris); T(em.folio + ' · ' + em.formato + ' · ' + CODIGO_APP + ' REV ' + REV_APP + ' · emitido ' + em.emitido, M, 291); T('Página ' + i + ' de ' + total, W - M, 291, { align: 'right' }); }
+  return doc.output('datauristring');
+}
+
+// ─── inicio ───────────────────────────────────────────────────
+function aceptarLpdp() { try { localStorage.setItem(LPDP_KEY, '1'); } catch (e) {} $('lpdp-banner').style.display = 'none'; }
+// Una sola pestaña a la vez: dos pestañas se pisan los datos.
+function unaPestana() {
+  if (!navigator.locks) return Promise.resolve(true);
+  return new Promise((ok) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 2000); navigator.locks.request('pruebas-tableros', { signal: c.signal }, () => { clearTimeout(t); ok(true); return new Promise(() => {}); }).catch(() => ok(false)); });
+}
+(async function () {
+  try { if (!localStorage.getItem(LPDP_KEY)) $('lpdp-banner').style.display = 'flex'; } catch (e) {}
+  if ('serviceWorker' in navigator && !LOCAL) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!(await unaPestana())) { $('gate-msg').innerHTML = '<div class="aviso err">La app ya está abierta en otra pestaña. Cierra una y recarga.</div>'; $('btn-login').disabled = true; return; }
+  try {
+    await abrirDB(); CFG = await dbGet('kv', 'config') || null; OBRAS = await dbGet('kv', 'obras') || []; CLIENTES = await dbGet('kv', 'clientes') || []; PROTOS = await dbAll('protos');
+  } catch (e) { $('gate-msg').innerHTML = '<div class="aviso err">Este navegador no deja guardar datos: ' + esc(e.message) + '</div>'; return; }
+  correo = localStorage.getItem('pt_correo') || '';
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if (CFG) $('btn-offline').style.display = 'flex';
+  render();
+  try { const s = JSON.parse(sessionStorage.getItem('pt_tok') || 'null'); if (s && s.v > Date.now()) { token = s.t; tokenVence = s.v; despuesDeSesion(); } } catch (e) {}
+})();
+</script>
+</body>
+</html>
