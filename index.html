@@ -123,6 +123,16 @@ td input,td select{padding:6px;font-size:13px;min-width:60px}
 #lpdp-banner h3{margin:0 0 12px;font-size:15px;color:#003B49}
 #lpdp-banner p{font-size:12.5px;color:#1F2937;line-height:1.6;margin:0 0 12px}
 #lpdp-banner label{display:flex;align-items:flex-start;gap:10px;cursor:pointer;background:#FDE3D8;border-radius:10px;padding:12px;margin-bottom:14px;font-size:13px;font-weight:600;color:#003B49}
+.etiqueta{width:10cm;height:6cm;border:1px solid #9CA3AF;border-radius:6px;padding:3.5mm;display:flex;gap:3.5mm;background:#fff;color:#003B49;font-size:8pt;line-height:1.25;margin:8px auto;overflow:hidden;box-sizing:border-box}
+.etiqueta.chica{width:7cm;height:3cm;padding:2mm;font-size:6.5pt;gap:2mm}
+.etiqueta .qr{width:3.6cm;height:3.6cm;flex-shrink:0}.etiqueta.chica .qr{width:2.4cm;height:2.4cm}
+.etiqueta .qr svg{width:100%;height:100%}
+.pliego{display:grid;grid-template-columns:repeat(2,10cm);grid-auto-rows:6cm;gap:0;justify-content:center;page-break-after:always;break-after:page}
+.pliego.chica{grid-template-columns:repeat(2,7cm);grid-auto-rows:3cm}
+.pliego .celda{outline:0.2mm dashed #9CA3AF;display:flex;align-items:center;justify-content:center}
+.pliego .etiqueta{margin:0;border:none;border-radius:0}
+.pliego:last-child{page-break-after:auto;break-after:auto}
+@page{size:A4;margin:5mm}
 .cinta{background:var(--ambb);color:var(--amb);text-align:center;font-size:12.5px;font-weight:600;padding:5px 10px}
 @media(max-width:600px){
   header.app{gap:8px;padding:6px 10px}
@@ -202,9 +212,10 @@ const SECCIONES = [
   ['VERIFICACIÓN DE AISLAMIENTO', ['Verificación de la conexión efectiva de masas', 'Verificación con tester de continuidad', 'Resistencia de aislación para 500V']],
   ['DESEMPEÑO MECÁNICO', ['Verificación conservación grado protección IP', 'Verificación funcionamiento mecánico']],
   ['INSPECCIONES GENERALES Y DE APRIETE', ['Identificación Bornes y Cables', 'Barra de Neutro', 'Barra de Tierra Protección y Computación', 'Protección de Barras', 'Cables Interruptores Secundarios', 'Cables de Bornes', 'Cables de Pilotos y Botoneras', 'Cables de Control en general', 'Cables de Barras Auxiliares']],
-  ['EFICACIA POTENCIA', ['Test de dispositivos diferenciales']]
+  ['EFICACIA POTENCIA', ['Test de dispositivos diferenciales']],
+  ['IZAJE Y TRANSPORTE', ['Recomendaciones de izaje y transporte']] // RIC N°02, anexo 2.3, 1.13 (Carlos, 25-12-2026)
 ];
-// Aislación (Carlos, 24-12-2026): mínimo 1 MΩ, aviso bajo 100 MΩ, igual que el límite L16 de Mantenimiento. El RIC N°19, tabla 19.1, pide 0,5 MΩ hasta 500 V.
+// Aislación (Carlos, 25-12-2026): mínimo fijo de 1 MΩ en tableros nuevos y mantenimientos; aviso bajo 100 MΩ. El RIC N°19, tabla 19.1, pide 0,5 MΩ hasta 500 V.
 const VALORES = {
   'Torque de Pernos 12 mm ≥ 60 Nm': { nombre: 'Torque aplicado, pernos 12 mm', unidad: 'Nm', min: 60, mant: 'A74' },
   'Torque de Pernos 10 mm ≥ 40 Nm': { nombre: 'Torque aplicado, pernos 10 mm', unidad: 'Nm', min: 40, mant: 'A74' },
@@ -215,6 +226,9 @@ const VALORES = {
 };
 const PUNTOS = [];
 SECCIONES.forEach(function (s) { s[1].forEach(function (t) { const n = PUNTOS.length + 1; PUNTOS.push({ n: n, id: 'P' + (n < 10 ? '0' : '') + n, seccion: s[0], texto: t, valor: VALORES[t] || null }); }); });
+// Tiempo de disparo a IΔn (Carlos, 25-12-2026), igual que el límite L17 de Mantenimiento: hasta 300 ms; tipo S, de 130 a 500 ms.
+function limiteDif(y) { return y && y.tipo === 'S' ? { min: 130, max: 500, txt: 'entre 130 y 500 ms (tipo S)' } : { min: 0, max: 300, txt: 'hasta 300 ms' }; }
+function difFueraDeTiempo(y) { const t = aNumero(y.t), l = limiteDif(y); return t > 0 && (t < l.min || t > l.max); }
 function aNumero(v) { const s = String(v == null ? '' : v).trim().replace(',', '.'); return /^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN; }
 function claveNombre(n) { return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]+/g, ' ').trim(); }
 function codigoObraValido(c) { return /^\d{3}-\d{3}-[OA]\d{2}-[A-Z]{2,4}(-\d{3})?$/.test(String(c || '')); }
@@ -232,7 +246,7 @@ function huellaFirma(d, quien) {
   const base = [d.fecha, d.ot, d.oc, d.cotizacion, d.itemN, d.obra, d.proyecto, d.cliente, d.rut, d.fechaSalida, d.embalaje, d.armador, d.codigoQr, d.reemplazaA,
     ['tag', 'nombre', 'tipo', 'edificio', 'ubicacion', 'dimension', 'peso', 'tension', 'fases', 'protA', 'protPolos', 'protCurva', 'protMarca', 'protKa', 'nCircuitos'].map(function (k) { return t[k] || ''; }),
     PUNTOS.map(function (x) { const r = p[x.id] || {}; return [r.r || '', r.v || '', r.m || '', r.o || '']; }),
-    (d.dif || []).map(function (x) { return [x.circuito || '', x.idn || '', x.t || '', x.mitad || '', x.dispara || '']; }),
+    (d.dif || []).map(function (x) { return [x.circuito || '', x.idn || '', x.t || '', x.mitad || '', x.dispara || '', x.tipo || '']; }),
     (d.equipos || []).map(function (x) { return [x.equipo || '', x.serie || '', x.cal || '']; }), f.FOTO_CERRADO || '', f.FOTO_ABIERTO || ''];
   if (quien === 'REVISOR') base.push([d.revisor, d.lugarRev, d.fechaRev, d.horaRev, d.notas]);
   return huella(base.map(function (x) { return x == null ? '' : x; }));
@@ -264,6 +278,7 @@ function faltantesProtocolo(d) {
       (d.dif || []).forEach(function (y, i) {
         if (!String(y.circuito || '').trim() || !(aNumero(y.idn) > 0) || !(aNumero(y.t) > 0) || ['SI', 'NO'].indexOf(y.dispara) < 0) f.push('Diferencial ' + (i + 1) + ': completa circuito, IΔn, tiempo y botón.');
         else if (y.dispara === 'NO' || y.mitad === 'DISPARA') f.push('Diferencial ' + (i + 1) + ' (' + y.circuito + ') no pasó la prueba: el punto ' + x.n + ' no puede quedar en SÍ.');
+        else if (difFueraDeTiempo(y)) f.push('Diferencial ' + (i + 1) + ' (' + y.circuito + '): ' + y.t + ' ms no cumple. Debe disparar ' + limiteDif(y).txt + '.');
       });
     } else if (x.valor.unidad === 'IP') {
       if (!/^IP[0-9X]{2}[A-Z]{0,2}$/.test(String(r.v || '').toUpperCase().replace(/\s/g, ''))) f.push('Punto ' + q + ': anota el grado IP (ejemplo: IP54).');
@@ -536,12 +551,12 @@ setInterval(() => sincronizar(), 45000);
 function ir(v) { pila.push({ v: vista, a: actId, p: paso }); history.pushState({ n: pila.length }, ''); vista = v; render(); window.scrollTo(0, 0); }
 window.addEventListener('popstate', () => { const x = pila.pop(); if (x) { vista = x.v; actId = x.a; paso = x.p; render(); } });
 function render() {
-  document.querySelectorAll('#menu button').forEach((b) => b.classList.toggle('on', b.dataset.v === vista || (b.dataset.v === 'inicio' && vista === 'editar') || (b.dataset.v === 'buscar' && vista === 'ver')));
+  document.querySelectorAll('#menu button').forEach((b) => b.classList.toggle('on', b.dataset.v === vista || (b.dataset.v === 'inicio' && vista === 'editar') || (b.dataset.v === 'buscar' && ['ver', 'etiqueta'].indexOf(vista) >= 0)));
   const p = vista === 'editar' && actual();
   $('h-sub').textContent = p ? (p.d.obra || 'Sin obra') + ' · ' + (p.d.tablero.tag || 'sin TAG') : correo || 'SENERCOM Ltda.';
   $('h-iso').innerHTML = CODIGO_APP + ' REV ' + REV_APP + '<br>FOR-TEC-040 REV ' + esc((CFG && CFG.formatoRev) || REV_APP);
   $('cinta').style.display = CFG && CFG.modo !== 'REAL' ? 'block' : 'none';
-  $('main').innerHTML = ({ inicio: vInicio, editar: vEditar, buscar: vBuscar, ver: vVer }[vista] || vInicio)();
+  $('main').innerHTML = ({ inicio: vInicio, editar: vEditar, buscar: vBuscar, ver: vVer, etiqueta: vEtiqueta }[vista] || vInicio)();
   pintarListas(); prepararFirmas(); pintarEstado();
 }
 
@@ -565,7 +580,7 @@ const PASOS = [['datos', 'Datos'], ['tablero', 'Tablero'], ['puntos', 'Pruebas']
 function vEditar() {
   const p = actual(); if (!p) return vInicio();
   if (p.estado === 'EMITIDO') return '<div class="card"><h3>Protocolo emitido</h3><p>Folio <b class="mono">' + esc(p.emitido.folio) + '</b> · tablero <b class="mono">' + esc(p.emitido.codigoQr) + '</b></p>' + (p.error ? '<div class="aviso err">' + esc(p.error) + '</div>' : '') +
-    '<div class="nota">' + (p.emitido.pdfUrl ? 'El PDF ya está guardado en la carpeta.' : 'El folio ya está asignado. Falta subir el PDF: se hace solo cuando haya señal.') + '</div><div class="fila" style="margin-top:10px"><button class="btn" onclick="descargar(this)">⬇ Descargar PDF</button><button class="btn sec" onclick="ver(\'' + esc(p.id) + '\')">Ver historial</button></div></div>';
+    '<div class="nota">' + (p.emitido.pdfUrl ? 'El PDF ya está guardado en la carpeta.' : 'El folio ya está asignado. Falta subir el PDF: se hace solo cuando haya señal.') + '</div><div class="fila" style="margin-top:10px"><button class="btn" onclick="descargar(this)">⬇ Descargar PDF</button>' + (p.emitido.estado === 'ANULADO' ? '' : '<button class="btn sec" onclick="verEtiquetas([actual().emitido])">🏷 Etiqueta QR</button>') + '<button class="btn sec" onclick="ver(\'' + esc(p.id) + '\')">Ver historial</button></div></div>';
   if (p.estado === 'POR_EMITIR') return '<div class="card"><h3>Listo para emitir</h3>' + (p.error ? '<div class="aviso err">' + esc(p.error) + '</div>' : '<div class="aviso amb">' + (navigator.onLine ? 'Subiendo. El folio lo asigna el servidor.' : 'Sin señal. El folio se asigna solo al volver la conexión.') + '</div>') +
     '<div class="fila"><button class="btn" onclick="sincronizar(true)">Emitir ahora</button><button class="btn sec" onclick="volverAEditar()">Volver a editar</button></div></div>';
   const f = { datos: pDatos, tablero: pTablero, puntos: pPuntos, fotos: pFotos, cierre: pCierre }[paso];
@@ -634,9 +649,9 @@ function responder(id, v) { const r = actual().d.puntos[id] || {}; dato(id, 'r',
 const PDIF = PUNTOS.find((x) => x.valor && x.valor.dif).id;
 function tablaDif(d) {
   const s = (i, k, ops) => '<select onchange="dif(' + i + ',\'' + k + '\',this.value)"><option value="">—</option>' + ops.map((o) => '<option value="' + o[0] + '"' + (d.dif[i][k] === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
-  const n = (i, k, w) => '<input style="width:' + w + 'px" ' + (k === 'circuito' ? '' : 'inputmode="decimal" ') + 'value="' + esc(d.dif[i][k] || '') + '" oninput="dif(' + i + ',\'' + k + '\',this.value)">';
-  return '<div class="tabla-scroll" style="margin-top:8px"><table><tr><th>Circuito</th><th>IΔn (mA)</th><th>Tiempo (ms)</th><th>A ½ IΔn</th><th>Botón</th><th></th></tr>' + d.dif.map((x, i) => '<tr><td>' + n(i, 'circuito', 110) + '</td><td>' + n(i, 'idn', 70) + '</td><td>' + n(i, 't', 80) + '</td><td>' + s(i, 'mitad', [['NO DISPARA', 'No dispara'], ['DISPARA', 'Dispara']]) + '</td><td>' + s(i, 'dispara', [['SI', 'Dispara'], ['NO', 'No dispara']]) + '</td><td><button class="lnk" onclick="actual().d.dif.splice(' + i + ',1);guardar();pintarPunto(PDIF)">✕</button></td></tr>').join('') +
-    '</table></div><button class="btn sec chico" style="margin-top:6px" onclick="actual().d.dif.push({circuito:\'\',idn:\'\',t:\'\',mitad:\'\',dispara:\'\'});guardar();pintarPunto(PDIF)">＋ Diferencial</button> ';
+  const n = (i, k, w) => '<input style="width:' + w + 'px" ' + (k === 'circuito' ? '' : 'inputmode="decimal" ') + 'value="' + esc(d.dif[i][k] || '') + '" oninput="dif(' + i + ',\'' + k + '\',this.value)"' + (k === 't' ? ' onchange="pintarPunto(PDIF)"' : '') + '>';
+  return '<div class="tabla-scroll" style="margin-top:8px"><table><tr><th>Circuito</th><th>Tipo</th><th>IΔn (mA)</th><th>Tiempo (ms)</th><th>A ½ IΔn</th><th>Botón</th><th></th></tr>' + d.dif.map((x, i) => '<tr><td>' + n(i, 'circuito', 110) + '</td><td><select style="min-width:112px" onchange="dif(' + i + ',\'tipo\',this.value);pintarPunto(PDIF)"><option value="G">General</option><option value="S"' + (x.tipo === 'S' ? ' selected' : '') + '>Tipo S</option></select></td><td>' + n(i, 'idn', 70) + '</td><td>' + n(i, 't', 80) + (difFueraDeTiempo(x) ? '<div class="sem R" style="margin-top:4px">Fuera de tiempo</div>' : '') + '</td><td>' + s(i, 'mitad', [['NO DISPARA', 'No dispara'], ['DISPARA', 'Dispara']]) + '</td><td>' + s(i, 'dispara', [['SI', 'Dispara'], ['NO', 'No dispara']]) + '</td><td><button class="lnk" onclick="actual().d.dif.splice(' + i + ',1);guardar();pintarPunto(PDIF)">✕</button></td></tr>').join('') +
+    '</table></div><button class="btn sec chico" style="margin-top:6px" onclick="actual().d.dif.push({tipo:\'G\',circuito:\'\',idn:\'\',t:\'\',mitad:\'\',dispara:\'\'});guardar();pintarPunto(PDIF)">＋ Diferencial</button><div class="nota" style="margin-top:6px">Tiempo a IΔn: hasta 300 ms. Tipo S (selectivo): entre 130 y 500 ms.</div>';
 }
 function dif(i, k, v) { actual().d.dif[i][k] = v; guardar(); }
 function pFotos(d) {
@@ -699,7 +714,7 @@ const chipEstado = (e) => '<span class="chip ' + (e === 'ANULADO' ? 'R' : 'V') +
 function filaEmitido(x) { return '<div class="lista-item" onclick="ver(\'' + esc(x.id) + '\')"><div><div class="t"><span class="mono">' + esc(x.folio) + '</span> · ' + esc(x.tag) + '</div><div class="s">' + esc(x.codigoQr) + ' · ' + esc(x.obra) + ' · ' + esc(x.cliente) + '</div></div><div class="d">' + chipEstado(x.estado) + '<div class="s">' + esc(x.fecha) + '</div></div></div>'; }
 function vBuscar() {
   return '<div class="card"><h3>Protocolos emitidos</h3><form class="fila" onsubmit="event.preventDefault();buscar($(\'q\').value)"><input id="q" style="flex:1;min-width:180px" placeholder="Folio, código TB-, TAG, obra o cliente" value="' + esc(BUSCA.q) + '"><button class="btn">Buscar</button></form>' +
-    (BUSCA.error ? '<div class="aviso err">' + esc(BUSCA.error) + '</div>' : !BUSCA.lista ? '<div class="vacio-grande">Buscando…</div>' : BUSCA.lista.map(filaEmitido).join('') || '<div class="vacio-grande">No hay protocolos con esa búsqueda.</div>') + (BUSCA.lista && BUSCA.total > BUSCA.lista.length ? '<div class="nota">Se muestran los ' + BUSCA.lista.length + ' más nuevos de ' + BUSCA.total + '.</div>' : '') + '</div>';
+    (BUSCA.error ? '<div class="aviso err">' + esc(BUSCA.error) + '</div>' : !BUSCA.lista ? '<div class="vacio-grande">Buscando…</div>' : BUSCA.lista.map(filaEmitido).join('') || '<div class="vacio-grande">No hay protocolos con esa búsqueda.</div>') + (BUSCA.lista && BUSCA.total > BUSCA.lista.length ? '<div class="nota">Se muestran los ' + BUSCA.lista.length + ' más nuevos de ' + BUSCA.total + '.</div>' : '') + (BUSCA.lista && paraEtiqueta(BUSCA.lista).length ? '<div style="margin-top:10px"><button class="btn sec chico" onclick="verEtiquetas(BUSCA.lista)">🏷 Etiquetas de esta lista (' + paraEtiqueta(BUSCA.lista).length + ')</button></div>' : '') + '</div>';
 }
 async function ver(id) { HIST = { id: id }; ir('ver'); try { HIST = Object.assign({ id: id }, await api('historial', { id: id }, true)); } catch (e) { HIST.error = e.message; } if (vista === 'ver') render(); }
 function vVer() {
@@ -708,7 +723,7 @@ function vVer() {
   const o = h.protocolo, tr = (l) => '<tr>' + l.map((x) => '<td>' + x + '</td>').join('') + '</tr>';
   return '<div class="card"><h3><span class="mono">' + esc(o.folio) + '</span><span class="der">' + chipEstado(o.estado) + '</span></h3><table>' + tr(['Tablero', '<b>' + esc(o.tag) + '</b> · ' + esc(o.nombre) + ' · <span class="mono">' + esc(o.codigoQr) + '</span>']) + tr(['Obra', esc(o.obra) + ' · ' + esc(o.proyecto)]) + tr(['Cliente', esc(o.cliente)]) + tr(['Fecha', esc(o.fecha) + ' · emitido ' + esc(o.emitido) + ' por ' + esc(o.por)]) + tr(['Armó / revisó', esc(o.armador) + ' / ' + esc(o.revisor)]) +
     (o.reemplazaA ? tr(['Reemplaza a', esc(o.reemplazaA)]) : '') + (o.estado === 'ANULADO' ? tr(['Anulado', esc(o.anulado) + ' por ' + esc(o.anuladoPor) + '<br>' + esc(o.motivo)]) : '') + (o.reemplazadoPor ? tr(['Reemplazado por', esc(o.reemplazadoPor)]) : '') + '</table>' +
-    '<div class="fila" style="margin-top:12px">' + (o.pdfUrl ? enlace(o.pdfUrl, '📄 Abrir PDF') : '<button class="btn chico" onclick="completarPdf(this)">Generar el PDF que falta</button>') + enlace(o.carpetaUrl, '📁 Carpeta') +
+    '<div class="fila" style="margin-top:12px">' + (o.pdfUrl ? enlace(o.pdfUrl, '📄 Abrir PDF') : '<button class="btn chico" onclick="completarPdf(this)">Generar el PDF que falta</button>') + enlace(o.carpetaUrl, '📁 Carpeta') + (o.estado === 'ANULADO' ? '' : '<button class="btn sec chico" onclick="verEtiquetas([HIST.protocolo])">🏷 Etiqueta QR</button>') +
     (o.estado === 'ANULADO' ? (o.reemplazadoPor ? '' : '<button class="btn sec chico" onclick="reemplazar(this)">Crear reemplazo</button>') : CFG && CFG.puedeAnular ? '<button class="btn sec chico" onclick="anular(this)">Anular</button>' : '') + '</div></div>' + comparacion(h) +
     '<div class="card"><h3>Protocolos de este tablero</h3>' + h.protocolos.map(filaEmitido).join('') + '</div>';
 }
@@ -716,7 +731,7 @@ function vVer() {
 function comparacion(h) {
   const m = h.mantenciones, n3 = (x) => { const v = x.mediciones.find((y) => y.item === 'N3'); return v ? esc(v.valor + ' ' + v.unidad) : '—'; };
   const ds = (x) => { const v = x.mediciones.filter((y) => y.item.indexOf('A76-') === 0); return v.length ? v.map((y) => esc(y.valor)).join(' · ') + ' ms' : '—'; };
-  return '<div class="card"><h3>Datos de origen</h3><div class="tabla-scroll"><table><tr><th>Medición</th><th>Valor de origen</th></tr>' + h.mediciones.map((x) => '<tr><td>' + esc(x.MEDICION) + '</td><td>' + esc(x.VALOR) + (x.UNIDAD === 'IP' ? '' : ' ' + esc(x.UNIDAD)) + '</td></tr>').join('') + h.diferenciales.map((x) => '<tr><td>Diferencial ' + esc(x.CIRCUITO) + ' · ' + esc(x.IDN_MA) + ' mA</td><td>' + esc(x.T_MS) + ' ms</td></tr>').join('') + '</table></div></div>' +
+  return '<div class="card"><h3>Datos de origen</h3><div class="tabla-scroll"><table><tr><th>Medición</th><th>Valor de origen</th></tr>' + h.mediciones.map((x) => '<tr><td>' + esc(x.MEDICION) + '</td><td>' + esc(x.VALOR) + (x.UNIDAD === 'IP' ? '' : ' ' + esc(x.UNIDAD)) + '</td></tr>').join('') + h.diferenciales.map((x) => '<tr><td>Diferencial ' + esc(x.CIRCUITO) + (x.TIPO === 'S' ? ' · tipo S' : '') + ' · ' + esc(x.IDN_MA) + ' mA</td><td>' + esc(x.T_MS) + ' ms</td></tr>').join('') + '</table></div></div>' +
     '<div class="card"><h3>Mantenciones en terreno<span class="der">' + m.length + '</span></h3>' + (h.aviso ? '<div class="aviso amb">' + esc(h.aviso) + '</div>' : '') + (m.length ? '<div class="tabla-scroll"><table><tr><th>Fecha</th><th>Resultado</th><th>Aislación</th><th>Diferenciales</th><th></th></tr>' + m.map((x) => '<tr><td>' + esc(x.fecha) + '</td><td>' + esc(x.resultado) + '</td><td>' + n3(x) + '</td><td>' + ds(x) + '</td><td>' + enlace(x.pdfUrl, 'PDF') + '</td></tr>').join('') + '</table></div><div class="nota" style="margin-top:8px">La aislación en terreno mide el alimentador y la de origen mide el tablero: compárala con cuidado.</div>' : '<div class="nota">Todavía no hay mantenciones registradas con este código.</div>') + '</div>';
 }
 async function anular(btn) {
@@ -738,6 +753,51 @@ async function descargar(btn) {
   try { const l = document.createElement('a'); l.href = await hacerPdf(p.d, p.emitido); l.download = p.emitido.folio + ' FOR-TEC-040 ' + p.d.tablero.tag + '.pdf'; l.click(); } catch (e) { avisar(e.message); } finally { btn.disabled = false; }
 }
 
+// ─── etiqueta QR ──────────────────────────────────────────────
+// El primer QR del tablero (Carlos, 25-12-2026): mismo formato, código y enlace que la etiqueta de Mantenimiento, con la fecha de las pruebas de origen.
+let ETQ = [];
+const esPrueba = (o) => !/^PT-/.test(o.folio) || !/^TB-\d{6}$/.test(o.codigoQr);
+// Sin anulados y una por tablero: la del protocolo más nuevo (la lista viene de nuevo a antiguo).
+function paraEtiqueta(l) { const v = {}; return l.filter((o) => { if (o.estado === 'ANULADO') return false; const k = esPrueba(o) ? o.id : o.codigoQr; if (v[k]) return false; v[k] = 1; return true; }); }
+// Falta que Mantenimiento publique la clave por tablero (clavesQr). Sin ella, el adhesivo real dejaría de abrir la ficha: no se imprime.
+const etiquetaLista = (o) => esPrueba(o) || !!o.claveQr;
+function verEtiquetas(l) { ETQ = paraEtiqueta(l); ir('etiqueta'); }
+function etiquetaHtml(o, chica) {
+  const cfg = (CFG && CFG.empresa) || {}, prueba = esPrueba(o); let svg = '';
+  if (window.qrcode && etiquetaLista(o)) { const q = window.qrcode(0, 'M'); q.addData(URL_FICHA + o.codigoQr + (o.claveQr ? '&k=' + o.claveQr : '')); q.make(); svg = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
+  const fono = cfg.EMPRESA_TELEFONO ? 'Fono ' + cfg.EMPRESA_TELEFONO : '', fechas = '<b>Pruebas de origen:</b> ' + esc(o.fecha);
+  return '<div class="etiqueta' + (chica ? ' chica' : '') + '"><div style="display:flex;flex-direction:column;align-items:center;gap:1mm;flex-shrink:0">' +
+    '<div class="qr">' + (svg || 'QR no disponible') + '</div><span class="mono" style="font-size:' + (chica ? '5.5' : '7') + 'pt">' + esc(o.codigoQr) + '</span>' + (chica ? '' : '<span class="mono" style="font-size:6.5pt;color:#6B7280">' + esc(o.folio) + '</span>') + '</div>' +
+    '<div style="display:flex;flex-direction:column;gap:' + (chica ? '0.6' : '1.2') + 'mm;min-width:0">' +
+    '<img src="logo-senercom.png" alt="SENERCOM" style="height:' + (chica ? '6' : '9') + 'mm;width:auto;align-self:flex-start">' + '<b style="overflow-wrap:anywhere;font-size:' + (chica ? '7.5' : '11') + 'pt">' + esc(o.tag) + '</b>' +
+    '<span style="background:#FDE3D8;border-radius:3px;white-space:nowrap;padding:0.5mm ' + (chica ? '0.8mm;font-size:6pt' : '1.2mm') + ';align-self:flex-start">' + fechas + '</span>' +
+    (prueba ? '<b style="color:#C62828">PRUEBA - SIN VALIDEZ</b>' : '<b style="color:#CF4520">' + esc(cfg.EMPRESA_NOMBRE || 'SENERCOM Ltda.') + '</b>') +
+    (chica ? '<span style="color:#374151">' + [fono, cfg.EMPRESA_WEB].filter(Boolean).map(esc).join(' · ') + '</span>'
+      : '<span>' + esc(cfg.EMPRESA_LEMA || 'Mantenimiento eléctrico') + '</span><span style="color:#374151">' + [fono, cfg.EMPRESA_CORREO].filter(Boolean).map(esc).join(' · ') + (cfg.EMPRESA_WEB ? '<br>' + esc(cfg.EMPRESA_WEB) : '') + '</span><span style="color:#6B7280;font-size:6.5pt">Escanee el QR: fecha y técnico</span>') + '</div></div>';
+}
+// A4 para autoadhesivo: grande 10×6 cm, 8 por hoja; chica 7×3 cm, 18 por hoja.
+function pliegoA4(l, chica) {
+  const n = chica ? 18 : 8, h = []; for (let i = 0; i < l.length; i += n) h.push(l.slice(i, i + n));
+  return h.map((x) => '<div class="pliego' + (chica ? ' chica' : '') + '">' + x.map((o) => '<div class="celda">' + etiquetaHtml(o, chica) + '</div>').join('') + '</div>').join('');
+}
+function imprimirEtiquetas(chica) {
+  const l = ETQ.filter(etiquetaLista); if (!l.length) return;
+  const w = window.open('', '_blank'); if (!w) { avisar('El navegador bloqueó la ventana de impresión: permite ventanas emergentes para esta página.'); return; }
+  const css = [...document.querySelectorAll('style')].map((x) => x.textContent).join('\n');
+  w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><base href="' + location.href.split(/[?#]/)[0] + '"><title>Etiquetas de tableros</title><style>' + css + ' body{background:#fff;margin:0}</style></head><body>' + pliegoA4(l, chica) + '</body></html>');
+  w.document.close();
+  Promise.all([...w.document.images].map((i) => i.complete ? 0 : new Promise((ok) => { i.onload = i.onerror = ok; }))).then(() => setTimeout(() => { w.focus(); w.print(); }, 200));
+}
+function vEtiqueta() {
+  if (!ETQ.length) return vBuscar();
+  const n = ETQ.filter(etiquetaLista).length, falta = ETQ.length - n;
+  return '<div class="card"><h3>🏷 Etiqueta QR<span class="der">' + ETQ.length + '</span></h3>' + (window.qrcode ? '' : '<div class="aviso err">No se cargó el generador de QR. Abre la app una vez con conexión.</div>') +
+    (falta ? '<div class="aviso amb">Todavía no se puede imprimir ' + (falta > 1 ? falta + ' etiquetas' : 'esta etiqueta') + ': falta la clave del QR, que entrega Mantenimiento Técnico.</div>' : '') +
+    '<div class="tabla-scroll">' + etiquetaHtml(ETQ[0], false) + etiquetaHtml(ETQ[0], true) + '</div>' + (ETQ.length > 1 ? '<div class="nota">Se muestra la primera. Se imprimen: ' + ETQ.filter(etiquetaLista).map((o) => esc(o.tag)).join(', ') + '.</div>' : '') +
+    '<div class="fila" style="margin-top:10px"><button class="btn" onclick="imprimirEtiquetas(false)"' + (n && window.qrcode ? '' : ' disabled') + '>📄 Grande 10×6 cm</button><button class="btn sec" onclick="imprimirEtiquetas(true)"' + (n && window.qrcode ? '' : ' disabled') + '>📄 Chica 7×3 cm</button></div>' +
+    '<div class="nota" style="margin-top:8px">Pégala en el tablero antes del despacho. Es el mismo código que usan las mantenciones, para comparar con los valores de origen. Papel: autoadhesivo de poliéster blanco para láser, hoja A4, con laminado UV. Imprime al 100 %, sin «ajustar a la página».</div></div>';
+}
+
 // ─── PDF ──────────────────────────────────────────────────────
 let LOGO = null;
 // Las letras del PDF no traen estos símbolos.
@@ -749,7 +809,7 @@ async function hacerPdf(d, em) {
   const T = (s, x, yy, op) => doc.text(Array.isArray(s) ? s : pt(s), x, yy, op), partir = (s, w) => doc.splitTextToSize(pt(s), w), color = (c) => doc.setTextColor(...c), letra = (t, n) => { doc.setFont('helvetica', n ? 'bold' : 'normal'); doc.setFontSize(t); };
   const encabezado = () => {
     const lw = Math.min(26, 16 / LOGO.k); doc.addImage(LOGO.data, 'PNG', M, 8, lw, lw * LOGO.k, 'logo', 'FAST');
-    color(teal); letra(13, 1); T('PROTOCOLO DE PRUEBAS DE TABLERO', M + lw + 4, 14); letra(8.5); color(gris); T('SENERCOM Ltda. · Puntos del PRO-TEC-032 REV 0', M + lw + 4, 20);
+    color(teal); letra(13, 1); T('PROTOCOLO DE PRUEBAS DE TABLERO', M + lw + 4, 14); letra(8.5); color(gris); T('SENERCOM Ltda. · Puntos del PRO-TEC-032 REV 0, más izaje y transporte', M + lw + 4, 20);
     doc.setDrawColor(...nar); doc.setLineWidth(0.4); doc.rect(W - M - 48, 8, 48, 17); color(teal); letra(11, 1); T(em.folio, W - M - 24, 13.5, { align: 'center' }); letra(7.5); T(em.formato, W - M - 24, 18, { align: 'center' }); T('Fecha ' + dma(d.fecha), W - M - 24, 22.5, { align: 'center' }); doc.line(M, 28, W - M, 28); y = 32;
     if (d.prueba) { color([198, 40, 40]); letra(9, 1); T('PRUEBA - SIN VALIDEZ', W / 2, 27, { align: 'center' }); }
   };
@@ -764,10 +824,10 @@ async function hacerPdf(d, em) {
   pares([['Cliente', d.cliente], ['RUT', d.rut], ['Proyecto', d.proyecto], ['Obra', d.obra], ['O/T', d.ot], ['O/C', d.oc], ['Cotización', d.cotizacion], ['Ítem N°', d.itemN], ['Tablero', t.tag + ' · ' + t.nombre], ['Código', em.codigoQr], ['Tipo', t.tipo], ['Ubicación', [t.edificio, t.ubicacion].filter(Boolean).join(' · ')], ['Dimensión (mm)', t.dimension], ['Peso', t.peso], ['Responsable armado', d.armador], ['Fecha salida taller', dma(d.fechaSalida)], ['Embalaje', d.embalaje]].concat(em.reemplazaA ? [['Reemplaza a', em.reemplazaA]] : []));
   titulo('Datos eléctricos');
   pares([['Tensión / fases', t.tension + ' V / ' + t.fases], ['N° de circuitos', t.nCircuitos], ['Protección general', [t.protA + ' A', t.protPolos && t.protPolos + ' polos', t.protCurva && 'curva ' + t.protCurva, t.protKa && t.protKa + ' kA'].filter(Boolean).join(' · ')], ['Marca y modelo', t.protMarca]]);
-  SECCIONES.forEach((s) => { titulo(s[0]); PUNTOS.filter((x) => x.seccion === s[0]).forEach((x) => {
+  SECCIONES.forEach((s) => { const l = PUNTOS.filter((x) => x.seccion === s[0] && (d.puntos[x.id] || {}).r); if (!l.length) return; titulo(s[0]); l.forEach((x) => { // un protocolo antiguo puede no tener el punto 52
     const r = d.puntos[x.id] || {}, na = r.r === 'NA', v = !na && x.valor && !x.valor.dif ? ' · ' + (x.valor.unidad === 'IP' ? String(r.v).toUpperCase() : r.v + ' ' + x.valor.unidad) : '';
     fila(x.n, x.texto, na ? 'NO APLICA' : 'SÍ' + v, na ? gris : verde, [na ? 'Motivo: ' + r.m : '', r.o ? 'Obs.: ' + r.o : ''].filter(Boolean).join(' · '));
-    if (!na && x.valor && x.valor.dif) d.dif.forEach((q) => fila('', 'Circuito ' + q.circuito + ' · IΔn ' + q.idn + ' mA' + (q.mitad ? ' · a ½ IΔn no dispara' : '') + ' · botón: dispara', q.t + ' ms'));
+    if (!na && x.valor && x.valor.dif) d.dif.forEach((q) => fila('', 'Circuito ' + q.circuito + (q.tipo === 'S' ? ' · tipo S' : '') + ' · IΔn ' + q.idn + ' mA' + (q.mitad ? ' · a ½ IΔn no dispara' : '') + ' · botón: dispara', q.t + ' ms'));
   }); y += 2; });
   if (d.equipos.length) { titulo('Equipos de medición'); d.equipos.forEach((e, i) => fila(i + 1, e.equipo + ' · serie ' + e.serie, !e.cal ? 'Calibración sin dato' : (e.cal < d.fecha ? 'Calibración VENCIDA ' : 'Calibración hasta ') + dma(e.cal), e.cal && e.cal < d.fecha ? [168, 107, 0] : null)); y += 2; }
   titulo('Notas'); letra(8.5); color(negro); partir(d.notas || 'Sin notas.', AN).forEach((l) => { salto(4); T(l, M, y + 2.5); y += 4; }); y += 2;
